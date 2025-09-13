@@ -9,6 +9,18 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^5.13.7"
+    "@astrojs/netlify": "^6.5.10",
+    "@astrojs/vue": "^5.1.1",
+    "@clerk/astro": "^2.12.0",
+    "@tabler/icons": "^3.34.1",
+    "@tailwindcss/forms": "^0.5.10",
+    "@tailwindcss/vite": "^4.1.13",
+    "appwrite": "^20.0.0",
+    "astro": "^5.13.7",
+    "tailwind-merge": "^3.3.1",
+    "tailwind-variants": "^2.1.0",
+    "tailwindcss": "^4.1.13",
+    "tw-animate-css": "^1.3.8",
+    "vue": "^3.5.21"
   }
 }
