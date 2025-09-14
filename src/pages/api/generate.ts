@@ -1,42 +1,45 @@
 import type { APIRoute } from "astro";
 
-
 const SITE_ORIGIN = "https://figstro.netlify.app";
 
-// CORS preflight
-export const OPTIONS: APIRoute = async () => {
-  const headers = {
+// Reusable CORS headers
+function corsHeaders(contentType = "application/json") {
+  return {
     "Access-Control-Allow-Origin": SITE_ORIGIN,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Credentials": "true",
     "Access-Control-Max-Age": "86400",
-    'Vary': 'Origin',
+    "Vary": "Origin",
+    "Content-Type": contentType,
   };
-  return new Response(null, { status: 204, headers });
+}
+
+// Preflight
+export const OPTIONS: APIRoute = async () => {
+  return new Response(null, { status: 204, headers: corsHeaders() });
 };
 
-// Component counters for unique names
+// Component counters
 const componentCounters: Record<string, number> = {};
 const getUniqueName = (base: string) => {
   componentCounters[base] = (componentCounters[base] || 0) + 1;
   return componentCounters[base] > 1 ? `${base}${componentCounters[base]}` : base;
 };
 
-// Recursive text extractor
+// Extract text nodes from Figma
 function extractTexts(node: any): string[] {
   const texts: string[] = [];
 
   function walk(n: any) {
     if (!n) return;
 
-    // Only process Figma TEXT nodes with characters
     if (n.type === "TEXT" && typeof n.characters === "string") {
-      // l is a string
       texts.push(
         ...n.characters
-          .split(/\r?\n/)          // Split multi-line text
-          .map((l: string) => l.trim()) // Trim each line
-          .filter(Boolean)         // Remove empty lines
+          .split(/\r?\n/)
+          .map((l: string) => l.trim())
+          .filter(Boolean)
       );
     }
 
@@ -49,13 +52,14 @@ function extractTexts(node: any): string[] {
   return texts;
 }
 
-
-// Generate Astro component code
+// Generate Astro code
 const generateAstroCode = (type: string, name: string, texts: string[]) => {
   if (!texts || texts.length === 0) texts = [name];
 
   if (type === "Navbar") {
-    const links = texts.map(t => `<a href="#" class="text-gray-700 hover:text-orange-500 px-4 py-2">${t}</a>`).join("\n    ");
+    const links = texts
+      .map((t) => `<a href="#" class="text-gray-700 hover:text-orange-500 px-4 py-2">${t}</a>`)
+      .join("\n    ");
     return `---
 const { title="${name}" } = Astro.props;
 ---
@@ -81,7 +85,10 @@ const { title="${title}", subtitle="${subtitle}", cta="${cta}" } = Astro.props;
   }
 
   if (type === "Footer") {
-    const links = texts.slice(0, 6).map(t => `<a href="#" class="text-gray-400 hover:text-white">${t}</a>`).join("\n      ");
+    const links = texts
+      .slice(0, 6)
+      .map((t) => `<a href="#" class="text-gray-400 hover:text-white">${t}</a>`)
+      .join("\n      ");
     return `---
 const { title="${name}", year = new Date().getFullYear() } = Astro.props;
 ---
@@ -107,25 +114,21 @@ const { title="${title}", description="${description}" } = Astro.props;
 </section>`;
 };
 
-
 // POST endpoint
 export const POST: APIRoute = async ({ request }) => {
-  const headers = {
-    "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": SITE_ORIGIN,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Vary": "Origin"
-  };
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  const headers = corsHeaders();
 
   try {
-    Object.keys(componentCounters).forEach(k => componentCounters[k] = 0);
+    Object.keys(componentCounters).forEach((k) => (componentCounters[k] = 0));
+
     const body = await request.json();
     const { processedFrames, figmaURL, fileKey } = body;
 
     if (!processedFrames || !Array.isArray(processedFrames)) {
-      return new Response(JSON.stringify({ success: false, message: "No processedFrames data" }), { status: 400, headers });
+      return new Response(
+        JSON.stringify({ success: false, message: "No processedFrames data" }),
+        { status: 400, headers }
+      );
     }
 
     const sections: any[] = [];
@@ -135,10 +138,9 @@ export const POST: APIRoute = async ({ request }) => {
       let { type, texts, shouldSkip, name, rawNode } = frame;
       if (shouldSkip) return;
 
-      // Extract texts from rawNode if missing
       if (!texts || texts.length === 0) texts = extractTexts(rawNode);
 
-      // Skip duplicates for certain types
+      // Skip duplicate component types for Card/Blog/Testimonial
       if (["Card", "Blog", "Testimonial"].includes(type)) {
         if (seenTypes.has(type)) return;
         seenTypes.add(type);
@@ -153,16 +155,18 @@ export const POST: APIRoute = async ({ request }) => {
         componentName: uniqueName,
         componentType: type,
         texts,
-        code: astroCode
+        code: astroCode,
       });
     });
 
-    // Assemble index.astro
-    const imports = sections.map(s => `import ${s.componentName} from './components/${s.componentName}.astro';`).join("\n");
+    // index.astro builder
+    const imports = sections
+      .map((s) => `import ${s.componentName} from './components/${s.componentName}.astro';`)
+      .join("\n");
 
-    const navbar = sections.find(s => s.componentType === "Navbar");
-    const footer = sections.find(s => s.componentType === "Footer");
-    const otherSections = sections.filter(s => !["Navbar", "Footer"].includes(s.componentType));
+    const navbar = sections.find((s) => s.componentType === "Navbar");
+    const footer = sections.find((s) => s.componentType === "Footer");
+    const otherSections = sections.filter((s) => !["Navbar", "Footer"].includes(s.componentType));
 
     const indexFile = `---
 ${imports}
@@ -180,33 +184,38 @@ ${imports}
   <body class="bg-gray-100 min-h-screen">
     ${navbar ? `<${navbar.componentName} />` : ""}
     <div class="container mx-auto px-4 py-8">
-      ${otherSections.map(s => `<${s.componentName} />`).join("\n      ")}
+      ${otherSections.map((s) => `<${s.componentName} />`).join("\n      ")}
     </div>
     ${footer ? `<${footer.componentName} />` : ""}
   </body>
 </html>`;
 
-    return new Response(JSON.stringify({
-      success: true,
-      figmaURL,
-      fileKey,
-      totalComponents: sections.length,
-      sections,
-      indexFile,
-      timestamp: new Date().toISOString(),
-      generationStats: {
-        totalFrames: processedFrames.length,
-        generatedComponents: sections.length,
-        skippedFrames: processedFrames.filter(f => f.shouldSkip).length,
-      }
-    }), { status: 200, headers });
-
+    return new Response(
+      JSON.stringify({
+        success: true,
+        figmaURL,
+        fileKey,
+        totalComponents: sections.length,
+        sections,
+        indexFile,
+        timestamp: new Date().toISOString(),
+        generationStats: {
+          totalFrames: processedFrames.length,
+          generatedComponents: sections.length,
+          skippedFrames: processedFrames.filter((f) => f.shouldSkip).length,
+        },
+      }),
+      { status: 200, headers }
+    );
   } catch (err: any) {
     console.error("Generate API error:", err);
-    return new Response(JSON.stringify({
-      success: false,
-      message: err.message,
-      timestamp: new Date().toISOString()
-    }), { status: 500, headers });
+    return new Response(
+      JSON.stringify({
+        success: false,
+        message: err.message,
+        timestamp: new Date().toISOString(),
+      }),
+      { status: 500, headers }
+    );
   }
 };

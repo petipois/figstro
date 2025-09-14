@@ -2,34 +2,29 @@ import type { APIRoute } from "astro";
 
 const SITE_ORIGIN = "https://figstro.netlify.app";
 
-// CORS preflight
-export const OPTIONS: APIRoute = async () => {
-  const headers = {
+// Helper → consistent CORS headers
+function corsHeaders(contentType = "application/json") {
+  return {
     "Access-Control-Allow-Origin": SITE_ORIGIN,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Credentials": "true", // required if using cookies/sessions
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
+    "Content-Type": contentType,
   };
-  return new Response(null, { status: 204, headers });
-};
+}
+
 /**
  * Extract fileKey and nodeId from a Figma URL
- * Example:
- * https://www.figma.com/design/OCpeB4PAZY7ak31YqsxTyo/Minimal-Landing...Community-?node-id=5-573&t=xyz
- * → { fileKey: "OCpeB4PAZY7ak31YqsxTyo", nodeId: "5:573" }
  */
 export function parseFigmaURL(figmaURL: string): { fileKey: string; nodeId?: string } | null {
   try {
     const url = new URL(figmaURL);
-
-    // Match /file/{key}/ or /design/{key}/
     const match = url.pathname.match(/\/(?:file|design)\/([a-zA-Z0-9]+)\//);
     if (!match) return null;
 
     const fileKey = match[1];
-
-    // Extract node-id query param if present
     const nodeIdRaw = url.searchParams.get("node-id");
     const nodeId = nodeIdRaw ? nodeIdRaw.replace("-", ":") : undefined;
 
@@ -68,16 +63,13 @@ function extractTexts(node: any): string[] {
   return texts;
 }
 
-// Generate Astro code (unchanged)
+// Generate Astro code
 const generateAstroCode = (type: string, name: string, texts: string[]) => {
   if (!texts || texts.length === 0) texts = [name];
 
   if (type === "Navbar") {
     const links = texts
-      .map(
-        (t) =>
-          `<a href="#" class="text-gray-700 hover:text-orange-500 px-4 py-2">${t}</a>`
-      )
+      .map((t) => `<a href="#" class="text-gray-700 hover:text-orange-500 px-4 py-2">${t}</a>`)
       .join("\n    ");
     return `---
 const { title="${name}" } = Astro.props;
@@ -89,9 +81,7 @@ const { title="${name}" } = Astro.props;
 
   if (type === "Hero") {
     const title = texts[0] || name;
-    const subtitle =
-      texts.slice(1, texts.length - 1).join(" ") ||
-      "Welcome to our amazing website";
+    const subtitle = texts.slice(1, texts.length - 1).join(" ") || "Welcome to our amazing website";
     const cta = texts[texts.length - 1] || "Get Started";
     return `---
 const { title="${title}", subtitle="${subtitle}", cta="${cta}" } = Astro.props;
@@ -108,10 +98,7 @@ const { title="${title}", subtitle="${subtitle}", cta="${cta}" } = Astro.props;
   if (type === "Footer") {
     const links = texts
       .slice(0, 6)
-      .map(
-        (t) =>
-          `<a href="#" class="text-gray-400 hover:text-white">${t}</a>`
-      )
+      .map((t) => `<a href="#" class="text-gray-400 hover:text-white">${t}</a>`)
       .join("\n      ");
     return `---
 const { title="${name}", year = new Date().getFullYear() } = Astro.props;
@@ -127,8 +114,7 @@ const { title="${name}", year = new Date().getFullYear() } = Astro.props;
   }
 
   const title = texts[0] || name;
-  const description =
-    texts.slice(1).join(" ") || `This is a ${type.toLowerCase()} section.`;
+  const description = texts.slice(1).join(" ") || `This is a ${type.toLowerCase()} section.`;
   return `---
 const { title="${title}", description="${description}" } = Astro.props;
 ---
@@ -138,20 +124,18 @@ const { title="${title}", description="${description}" } = Astro.props;
 </section>`;
 };
 
+// CORS preflight
+export const OPTIONS: APIRoute = async () => {
+  return new Response(null, { status: 204, headers: corsHeaders() });
+};
+
 // POST endpoint
 export const POST: APIRoute = async ({ request }) => {
-  const headers = {
-    "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": SITE_ORIGIN,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Vary": "Origin",
-  };
-  if (request.method === "OPTIONS")
-    return new Response(null, { status: 204, headers });
+  const headers = corsHeaders();
 
   try {
     Object.keys(componentCounters).forEach((k) => (componentCounters[k] = 0));
+
     const body = await request.json();
     const { processedFrames, figmaURL, fileKey } = body;
 
@@ -171,7 +155,6 @@ export const POST: APIRoute = async ({ request }) => {
 
       if (!texts || texts.length === 0) texts = extractTexts(rawNode);
 
-      // Deduplicate by type + texts
       const comboKey = `${type}::${texts.join("|")}`;
       if (seenCombos.has(comboKey)) return;
       seenCombos.add(comboKey);
@@ -190,16 +173,12 @@ export const POST: APIRoute = async ({ request }) => {
     });
 
     const imports = sections
-      .map(
-        (s) => `import ${s.componentName} from './components/${s.componentName}.astro';`
-      )
+      .map((s) => `import ${s.componentName} from './components/${s.componentName}.astro';`)
       .join("\n");
 
     const navbar = sections.find((s) => s.componentType === "Navbar");
     const footer = sections.find((s) => s.componentType === "Footer");
-    const otherSections = sections.filter(
-      (s) => !["Navbar", "Footer"].includes(s.componentType)
-    );
+    const otherSections = sections.filter((s) => !["Navbar", "Footer"].includes(s.componentType));
 
     const indexFile = `---
 ${imports}
