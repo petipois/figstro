@@ -38,7 +38,9 @@ export const GET: APIRoute = async () =>
     }
   );
 
+// --------------------------
 // Utilities
+// --------------------------
 const collectTextNodes = (node: any): string[] => {
   if (!node) return [];
   let texts: string[] = [];
@@ -88,20 +90,40 @@ const detectButton = (node: any): boolean => {
   return false;
 };
 
+// --------------------------
+// Component Type Detection
+// --------------------------
 const detectComponentType = (node: any, texts: string[]): string => {
   if (detectButton(node)) return "Button";
-  const n = (node.name || "").toLowerCase();
-  if (n.includes("nav")) return "Navbar";
-  if (n.includes("hero")) return "Hero";
-  if (n.includes("foot")) return "Footer";
-  if (n.includes("testimonial")) return "Testimonial";
-  if (n.includes("feature")) return "Feature";
-  if (n.includes("gallery")) return "Gallery";
-  if (n.includes("about")) return "About";
-  if (n.includes("contact")) return "Contact";
+
+  const name = (node.name || "").toLowerCase();
+  const text = texts.join(" ").toLowerCase();
+
+  // Navbar
+  if (name.includes("nav") || name.includes("menu")) return "Navbar";
+
+  // Hero or Banner (big heading)
+  if (name.includes("hero") || name.includes("banner") || text.length > 80) return "Hero";
+
+  // Testimonial
+  if (name.includes("testimonial") || name.includes("review") || text.includes("review")) return "Testimonial";
+
+  // Blog
+  if (name.includes("blog") || name.includes("article")) return "Blog";
+
+  // Gallery
+  if (name.includes("gallery") || name.includes("portfolio") || (node.children?.some((c: any) => c.type === "RECTANGLE" && c.fills?.some((f: any) => f.type === "IMAGE")))) return "Gallery";
+
+  // Footer
+  if (name.includes("foot")) return "Footer";
+
+  // Feature / Section fallback
   return texts.length > 3 ? "Feature" : "Section";
 };
 
+// --------------------------
+// Get top-level frames
+// --------------------------
 const getTopLevelFrames = (doc: any): any[] => {
   if (!doc || !doc.children) return [];
   const pages = doc.children.filter((c: any) => c.type === "CANVAS");
@@ -109,7 +131,9 @@ const getTopLevelFrames = (doc: any): any[] => {
   return pages[0].children.filter((c: any) => c.type === "FRAME" || c.type === "COMPONENT");
 };
 
-// POST
+// --------------------------
+// POST Handler
+// --------------------------
 export const POST: APIRoute = async ({ request }) => {
   const headers = {
     "Content-Type": "application/json",
@@ -138,7 +162,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const allFrames = getTopLevelFrames(data.document);
     const processedFrames: any[] = [];
-    const seenMainTypes = new Set<string>(); // for Navbar, Hero, Footer
+    const seenTypes = new Set<string>(); // only one of each type
 
     for (const frame of allFrames) {
       const texts = collectTextNodes(frame);
@@ -148,9 +172,8 @@ export const POST: APIRoute = async ({ request }) => {
 
       const type = detectComponentType(frame, texts);
 
-      // Only one instance of main types
-      if (["Navbar", "Hero", "Footer"].includes(type) && seenMainTypes.has(type)) continue;
-      if (["Navbar", "Hero", "Footer"].includes(type)) seenMainTypes.add(type);
+      if (seenTypes.has(type)) continue; // skip duplicates
+      seenTypes.add(type);
 
       processedFrames.push({
         id: frame.id,
@@ -161,7 +184,7 @@ export const POST: APIRoute = async ({ request }) => {
         color,
         spacing,
         rawNode: frame,
-        textCount: texts.length
+        textCount: texts.length,
       });
     }
 
@@ -172,7 +195,7 @@ export const POST: APIRoute = async ({ request }) => {
       totalFrames: allFrames.length,
       processedFrames,
       embedUrl: `https://www.figma.com/embed?embed_host=astra&url=${encodeURIComponent(figmaURL)}`,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     }), { status: 200, headers });
 
   } catch (err: any) {

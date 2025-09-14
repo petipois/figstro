@@ -14,7 +14,7 @@ const corsHeaders = (contentType = "application/json") => ({
 
 export const OPTIONS: APIRoute = async () => new Response(null, { status: 204, headers: corsHeaders() });
 
-const componentCounters: Record<string, number> = {};
+let componentCounters: Record<string, number> = {};
 
 const getUniqueName = (base: string) => {
   componentCounters[base] = (componentCounters[base] || 0) + 1;
@@ -24,14 +24,12 @@ const getUniqueName = (base: string) => {
 const generateAstroCode = (type: string, name: string, texts: string[], color?: string, spacing?: any) => {
   const title = texts[0] || name;
   const description = texts.slice(1).join(" ") || `This is a ${type.toLowerCase()} section.`;
-
   const padding = [
     spacing?.paddingTop ? `pt-[${spacing.paddingTop}px]` : "",
     spacing?.paddingBottom ? `pb-[${spacing.paddingBottom}px]` : "",
     spacing?.paddingLeft ? `pl-[${spacing.paddingLeft}px]` : "",
     spacing?.paddingRight ? `pr-[${spacing.paddingRight}px]` : "",
   ].filter(Boolean).join(" ");
-
   const bg = color ? `style="background-color:${color}"` : "";
 
   switch (type) {
@@ -42,6 +40,7 @@ const { title="${title}" } = Astro.props;
 ---
 <nav id="${name.toLowerCase()}" class="sticky top-0 z-50 bg-white shadow-md p-4 flex justify-between" ${bg}><h1>{title}</h1><ul class="flex space-x-4">${navLinks.map(l => `<li>${l}</li>`).join('')}</ul></nav>`;
     case "Hero":
+    case "Banner":
       const subtitle = texts[1] || "Transform your ideas into reality";
       const cta = texts[2] || "Get Started";
       return `---
@@ -76,50 +75,35 @@ const { title="${title}", description="${description}" } = Astro.props;
   }
 };
 
-// POST
+// POST handler
 export const POST: APIRoute = async ({ request }) => {
   const headers = corsHeaders();
 
   try {
-    Object.keys(componentCounters).forEach(k => (componentCounters[k] = 0));
+    componentCounters = {}; // reset counters
 
     const body = await request.json();
-    const { processedFrames, figmaURL, fileKey, metadata } = body;
+    const { processedFrames, metadata } = body;
+
     if (!processedFrames || !Array.isArray(processedFrames))
       return new Response(JSON.stringify({ success: false, message: "No processedFrames provided" }), { status: 400, headers });
 
     const sections: any[] = [];
-    const mainTypesSeen = new Set<string>(); // Navbar, Hero, Footer
 
     for (const frame of processedFrames) {
       const { type, texts, name, color, spacing } = frame;
-      if (!type) continue;
-
-      // Only 1 of main structural types
-      if (["Navbar", "Hero", "Footer"].includes(type) && mainTypesSeen.has(type)) continue;
-      if (["Navbar", "Hero", "Footer"].includes(type)) mainTypesSeen.add(type);
-
       const uniqueName = getUniqueName(type);
       const code = generateAstroCode(type, uniqueName, texts, color, spacing);
 
-      sections.push({ id: frame.id, originalName: name, componentName: uniqueName, componentType: type, texts, color, spacing, code });
+      sections.push({ ...frame, componentName: uniqueName, code });
     }
 
     const imports = sections.map(s => `import ${s.componentName} from './components/${s.componentName}.astro';`).join("\n");
 
-    const navbar = sections.find(s => s.componentType === "Navbar");
-    const hero = sections.find(s => s.componentType === "Hero");
-    const footer = sections.find(s => s.componentType === "Footer");
-
-    const contentSections = sections.filter(s => !["Navbar", "Hero", "Footer"].includes(s.componentType));
-
-    const indexFile = `---\n${imports}\n---\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${metadata?.fileName || 'Generated from Figma'}</title><script src="https://cdn.tailwindcss.com"></script></head><body class="bg-gray-50 min-h-screen">${navbar ? `<${navbar.componentName} />` : ''}${hero ? `<${hero.componentName} />` : ''}<main>${contentSections.map(s => `<${s.componentName} />`).join('')}</main>${footer ? `<${footer.componentName} />` : ''}</body></html>`;
+    const indexFile = `---\n${imports}\n---\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${metadata?.fileName || 'Generated from Figma'}</title><script src="https://cdn.tailwindcss.com"></script></head><body class="bg-gray-50 min-h-screen">${sections.map(s => `<${s.componentName} />`).join('')}</body></html>`;
 
     return new Response(JSON.stringify({
       success: true,
-      figmaURL,
-      fileKey,
-      metadata: { fileName: metadata?.fileName || "Generated Site" },
       totalComponents: sections.length,
       sections,
       indexFile,
