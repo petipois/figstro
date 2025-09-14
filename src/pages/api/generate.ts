@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 
-const SITE_ORIGIN = "*";
+
+const SITE_ORIGIN = "https://figstro.netlify.app";
 
 // CORS preflight
 export const OPTIONS: APIRoute = async () => {
