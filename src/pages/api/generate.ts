@@ -48,6 +48,7 @@ function extractTexts(node: any): string[] {
   return texts;
 }
 
+
 // Generate Astro component code
 const generateAstroCode = (type: string, name: string, texts: string[]) => {
   if (!texts || texts.length === 0) texts = [name];
@@ -105,6 +106,7 @@ const { title="${title}", description="${description}" } = Astro.props;
 </section>`;
 };
 
+
 // POST endpoint
 export const POST: APIRoute = async ({ request }) => {
   const headers = {
@@ -118,28 +120,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     Object.keys(componentCounters).forEach(k => componentCounters[k] = 0);
-    
-    // Handle both FormData and JSON requests
-    let body: any;
-    const contentType = request.headers.get("content-type") || "";
-    
-    if (contentType.includes("multipart/form-data")) {
-      // Handle FormData
-      const formData = await request.formData();
-      body = {
-        figmaURL: formData.get("figmaURL")?.toString(),
-        fileKey: formData.get("fileKey")?.toString(),
-        totalFrames: parseInt(formData.get("totalFrames")?.toString() || "0"),
-        processedFrames: JSON.parse(formData.get("processedFrames")?.toString() || "[]"),
-        embedUrl: formData.get("embedUrl")?.toString(),
-        timestamp: formData.get("timestamp")?.toString(),
-        success: formData.get("success")?.toString() === "true"
-      };
-    } else {
-      // Handle JSON (fallback for existing functionality)
-      body = await request.json();
-    }
-
+    const body = await request.json();
     const { processedFrames, figmaURL, fileKey } = body;
 
     if (!processedFrames || !Array.isArray(processedFrames)) {
@@ -211,12 +192,11 @@ ${imports}
       totalComponents: sections.length,
       sections,
       indexFile,
-      embedUrl: body.embedUrl, // Include embedUrl in response
       timestamp: new Date().toISOString(),
       generationStats: {
         totalFrames: processedFrames.length,
         generatedComponents: sections.length,
-        skippedFrames: processedFrames.filter((f: any) => f.shouldSkip).length,
+        skippedFrames: processedFrames.filter(f => f.shouldSkip).length,
       }
     }), { status: 200, headers });
 

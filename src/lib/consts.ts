@@ -16,7 +16,7 @@ export const navLinks = [
         link: "/register",
     },
       {
-        label: "Demo",
+        label: "Convert",
         link: "/converter",
     },
 
@@ -35,7 +35,7 @@ export const loggedInLinks = [
         link: "/#features",
     },
     {
-        label: "Demo",
+        label: "Convert",
         link: "/converter",
     },
       {
