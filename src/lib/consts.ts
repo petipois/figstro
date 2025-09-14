@@ -63,3 +63,4 @@ export const howItWorksSteps = [
   }
 ];
 export const defaultCredits = 5;
+export const paidCredits =20;

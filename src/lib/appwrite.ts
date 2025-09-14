@@ -1,5 +1,5 @@
 import { Client, Account, ID, TablesDB, Query } from "appwrite";
-import { defaultCredits } from "./consts";
+import { defaultCredits, paidCredits } from "./consts";
 // Setup Appwrite client
 const client = new Client()
   .setEndpoint(import.meta.env.PUBLIC_APPWRITE_ENDPOINT!) // e.g., https://cloud.appwrite.io/v1
@@ -105,7 +105,7 @@ export async function resetCredits(userID: string) {
   const userRow = await getUserInfo(id!);
   if (!userRow) throw new Error("User not found");
 
-  const newCredits = defaultCredits;
+  const newCredits = paidCredits;
 
   try {
     const response = await table.updateRow(DATABASE_ID, CREDITS_TABLE, userRow.$id, {
