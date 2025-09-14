@@ -2,36 +2,44 @@ import type { APIRoute } from "astro";
 import Stripe from "stripe";
 import { resetCredits } from "@/lib/appwrite";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: "2025-08-27.basil" });
 
 export const POST: APIRoute = async ({ request }) => {
+  const payload = await request.text();
+  const sig = request.headers.get("stripe-signature");
+
+  if (!sig) {
+    console.error("Missing Stripe signature header");
+    return new Response("Missing signature", { status: 400 });
+  }
+
+  let event: Stripe.Event;
+
   try {
-    const payload = await request.text();
-    const sig = request.headers.get("stripe-signature")!;
+    // ⚡ Production: verify signature
+    event = stripe.webhooks.constructEvent(payload, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+  } catch (err) {
+    console.error("Webhook signature verification failed:", err);
+    return new Response("Webhook Error", { status: 400 });
+  }
 
-    let event: Stripe.Event;
+  console.log("Webhook received:", event.type);
 
-    try {
-      event = stripe.webhooks.constructEvent(payload, sig, process.env.STRIPE_WEBHOOK_SECRET!);
-    } catch (err) {
-      console.error("Webhook signature verification failed.", err);
-      return new Response("Webhook Error", { status: 400 });
-    }
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const userID = session.metadata?.userID;
 
-    // Handle the checkout.session.completed event
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
-      const userID = session.metadata?.userID;
-
-      if (userID) {
+    if (!userID) {
+      console.warn("No userID found in session metadata");
+    } else {
+      try {
         await resetCredits(userID); // Appwrite function to reset credits
         console.log(`Credits reset for user: ${userID}`);
+      } catch (err) {
+        console.error(`Failed to reset credits for user ${userID}:`, err);
       }
     }
-
-    return new Response(JSON.stringify({ received: true }), { status: 200 });
-  } catch (err) {
-    console.error(err);
-    return new Response(JSON.stringify({ error: "Webhook handling failed" }), { status: 500 });
   }
+
+  return new Response(JSON.stringify({ received: true }), { status: 200 });
 };
