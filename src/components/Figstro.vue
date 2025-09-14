@@ -40,15 +40,7 @@
       </button>
     </div>
 
-    <!-- Figma preview iframe -->
-    <div v-if="generateData" class="mt-6">
-      <iframe 
-        :src="`https://www.figma.com/embed?embed_host=astra&url=${encodeURIComponent(figmaURL)}`"
-        class="w-full h-[600px] rounded-lg shadow-md border" 
-        allowfullscreen
-      >
-      </iframe>
-    </div>
+    
 
     <!-- Error -->
     <div v-if="error" class="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -77,7 +69,15 @@
         </div>
       </div>
     </div>
-
+<!-- Figma preview iframe -->
+    <div v-if="generateData" class="mt-6">
+      <iframe 
+        :src="`https://www.figma.com/embed?embed_host=astra&url=${encodeURIComponent(figmaURL)}`"
+        class="w-full h-[600px] rounded-lg shadow-md border" 
+        allowfullscreen
+      >
+      </iframe>
+    </div>
     <!-- index.astro preview -->
     <div v-if="generateData && generateData.indexFile" class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200 relative">
       <h3 class="font-bold text-lg mb-2 text-blue-900">📋 Complete index.astro File</h3>
