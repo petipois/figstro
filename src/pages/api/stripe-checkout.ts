@@ -10,17 +10,13 @@ export const POST: APIRoute = async ({ request }) => {
     if (!userID) return new Response(JSON.stringify({ error: "Missing userID" }), { status: 400 });
 
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price_data: {
-            currency: "eur",
-            product_data: { name: "Reset Credits" },
-            unit_amount: 500, // $5.00
-          },
-          quantity: 1,
-        },
-      ],
+     payment_method_types: ["card"],
+  line_items: [
+    {
+      price: "price_1S7PMGET4gBx5XPty2WWee5R", // Stripe Price ID
+      quantity: 1,
+    },
+  ],
       mode: "payment",
       success_url: `${process.env.SITE_URL}/converter`,
       cancel_url: `${process.env.SITE_URL}/`,
