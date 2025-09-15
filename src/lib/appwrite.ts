@@ -27,13 +27,35 @@ export async function getUserInfo(userID: string): Promise<any> {
       return response.rows[0];
 
     }
-    // No account found → create one
-   // return await createCreditAccount(userID);
   } catch (error) {
     console.error("Failed to fetch user info:", error);
     throw error;
   }
 }
+export async function addEmail(userID:string, email:string)
+{
+  const id = resolveUserID(userID);
+  const userRow = await getUserInfo(id!);
+  if (!userRow) throw new Error("User not found");
+
+  try {
+    const response = await table.updateRow(DATABASE_ID, CREDITS_TABLE, userRow.$id, {
+      email: email,
+    });
+    return response;
+  } catch (error) {
+    console.error("Failed to update credits:", error);
+    throw error;
+  }
+}
+// Check if a user exists and has an email in the database
+export async function isEmailInDB(userID: string): Promise<boolean> {
+  const user = await getUserInfo(userID);
+
+  // Return true only if the user exists and has a non-null email
+  return !!(user && user.email);
+}
+
 
 // Check if a user exists
 export async function isUserInDB(userID: string) {
@@ -42,7 +64,7 @@ export async function isUserInDB(userID: string) {
 }
 
 // Create a new user row if it doesn't exist
-export async function createCreditAccount(userID: string) {
+export async function createCreditAccount(userID: string, email:string) {
   const id = resolveUserID(userID);
   const existing = await getUserInfo(id!);
   if (existing) return existing;
@@ -51,6 +73,7 @@ export async function createCreditAccount(userID: string) {
     const response = await table.createRow(DATABASE_ID, CREDITS_TABLE, ID.unique(), {
       user_id: id,
       credits: defaultCredits,
+      email:email
     });
     return response;
   } catch (error) {
@@ -59,25 +82,6 @@ export async function createCreditAccount(userID: string) {
   }
 }
 
-// Add or update a Figma file for a user
-export async function addFigmaFile(userID: string, url: string) {
-  const id = resolveUserID(userID);
-  let userRow = await getUserInfo(id!);
-
-  if (!userRow) {
-    userRow = await createCreditAccount(id!);
-  }
-
-  try {
-    const response = await table.updateRow(DATABASE_ID, CREDITS_TABLE, userRow.$id, {
-      figmaURL: url,
-    });
-    return response;
-  } catch (error) {
-    console.error("Failed to add Figma file:", error);
-    throw error;
-  }
-}
 
 // Update credits for a user
 export async function updateCredits(userID: string) {

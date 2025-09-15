@@ -39,7 +39,7 @@ if (user) {
           userCredits > 0 ? (
             <h3 class="mr-3 font-bold">Credits: {userCredits}</h3>
           ) : (
-           <ResetButton userID={user?.id} client:load />
+           <ResetButton userID={user?.id!} client:load />
           )
         }
         <SignOutButton class="bg-red-500 p-2 text-white rounded-md" />

@@ -2,18 +2,24 @@
 import Layout from "@/layouts/Layout.astro";
 import Figstro from "@/components/Figstro.vue";
 import ResetButton from "@/components/ResetButton.vue";
-import { createCreditAccount, getUserInfo } from "@/lib/appwrite";
+import { addEmail,isEmailInDB,createCreditAccount, getUserInfo } from "@/lib/appwrite";
 
 const user = await Astro.locals.currentUser();
 let userCredits;
-
 if (user) {
   const credits = await getUserInfo(user.id);
+  
+    const email = await isEmailInDB(user.id);
+    if(!email)
+    {
+      await addEmail(user.id, user.emailAddresses[0].emailAddress)
+    }
   userCredits = credits?.credits;
   if(!userCredits)
 {
-  await createCreditAccount(user.id);
+  await createCreditAccount(user.id,user.emailAddresses[0].emailAddress);
 }
+
 }
 ---
 
@@ -76,7 +82,7 @@ if (user) {
           </div>
 
           <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <ResetButton userID={user?.id} client:load/>
+            <ResetButton userID={user?.id!} client:load/>
           </div>
 
           <!-- Benefits section -->
