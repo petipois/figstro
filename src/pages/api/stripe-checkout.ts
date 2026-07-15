@@ -10,7 +10,6 @@ export const POST: APIRoute = async ({ request }) => {
     const { userID, email } = await request.json();
     if (!userID) return new Response(JSON.stringify({ error: "Missing userID" }), { status: 400 });
 
-    console.log("Creating Stripe checkout session for user:", userID);
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],

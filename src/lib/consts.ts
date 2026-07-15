@@ -35,6 +35,10 @@ export const loggedInLinks = [
         link: "/converter",
     },
       {
+        label: "Buy Credits",
+        link: "/checkout",
+    },
+      {
         label: "Profile",
         link: "/profile",
     },

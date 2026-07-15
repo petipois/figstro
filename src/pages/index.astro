@@ -3,6 +3,7 @@ import { howItWorksSteps } from "@/lib/consts";
 import Layout from "../layouts/Layout.astro";
 import Button from "@/components/starwind/button";
 import BracketFrame from "@/components/BracketFrame.astro";
+import Stats from "../components/Stats.vue";
 ---
 
 <Layout>
@@ -25,6 +26,7 @@ import BracketFrame from "@/components/BracketFrame.astro";
         Design layer → Code layer
       </p>
 
+<Stats client:load/>
       <h1
         class="text-5xl md:text-7xl lg:text-8xl font-black mb-6 text-gray-900 tracking-tight"
       >
@@ -212,7 +214,6 @@ import BracketFrame from "@/components/BracketFrame.astro";
           out — no subscription.
         </p>
       </div>
-
       <div class="grid md:grid-cols-2 gap-8">
         <!-- Starter -->
         <BracketFrame accent="violet" class="bg-white">

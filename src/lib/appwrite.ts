@@ -121,3 +121,18 @@ export async function resetCredits(userID: string) {
     throw error;
   }
 }
+
+/**
+ * Get the total number of registered users in the database
+ */
+export async function getTotalUserCount(): Promise<number> {
+  try {
+    const response = await table.listRows(DATABASE_ID, CREDITS_TABLE, [
+      Query.limit(1) // We only need the metadata 'total', no need to load all rows
+    ]);
+    return response.total;
+  } catch (error) {
+    console.error("Failed to fetch total user count:", error);
+    throw error;
+  }
+}
