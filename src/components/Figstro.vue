@@ -2,29 +2,30 @@
   <section class="w-full max-w-6xl mx-auto py-8 space-y-6 text-left">
     <!-- Header -->
     <div class="text-center mb-8">
-      <h1 class="text-3xl font-bold text-gray-900 mb-2">Figma to Astro Converter</h1>
+      <p class="font-mono text-xs tracking-[0.25em] uppercase text-gray-400 mb-3">Converter</p>
+      <h1 class="text-3xl font-black tracking-tight text-gray-900 mb-2">Figma to Astro Converter</h1>
       <p class="text-gray-600">Transform your Figma designs into production-ready Astro components</p>
     </div>
 
     <!-- Input Section -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-white border border-[#E3DFD3] rounded-md p-6">
       <label class="block text-sm font-medium text-gray-700 mb-2">
         Figma File URL
-        <span class="text-red-500">*</span>
+        <span class="text-[#FF5D01]">*</span>
       </label>
       <div class="flex gap-3">
         <input 
           type="text" 
           v-model="figmaURL"
           placeholder="https://www.figma.com/file/..."
-          class="flex-1 px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors"
+          class="flex-1 px-4 py-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#FF5D01] focus:border-[#FF5D01] transition-colors"
           :class="{ 'border-red-300': urlError }"
           @input="validateURL"
         />
         <button 
           @click="sendFigma" 
           :disabled="loading || !isValidURL || !figmaURL.trim()"
-          class="bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 shadow-md transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+          class="bg-[#FF5D01] hover:bg-[#e05300] text-white font-semibold py-3 px-6 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {{ loading ? "Processing..." : "Convert Design" }}
         </button>
@@ -38,15 +39,15 @@
     </div>
 
     <!-- Progress Section -->
-    <div v-if="loading" class="bg-white rounded-lg shadow-md p-6">
+    <div v-if="loading" class="bg-white border border-[#E3DFD3] rounded-md p-6">
       <div class="mb-4">
-        <div class="flex justify-between text-sm font-medium text-gray-700 mb-2">
+        <div class="flex justify-between font-mono text-xs text-gray-500 mb-2">
           <span>{{ currentStep }}</span>
           <span>{{ Math.round(progress) }}%</span>
         </div>
-        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+        <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
           <div 
-            class="bg-gradient-to-r from-orange-500 to-orange-600 h-full transition-all duration-500 ease-out"
+            class="bg-[#FF5D01] h-full transition-all duration-500 ease-out"
             :style="{ width: progress + '%' }"
           ></div>
         </div>
@@ -57,7 +58,7 @@
     </div>
 
     <!-- Success/Error Messages -->
-    <div v-if="successMessage" class="bg-green-50 border border-green-200 rounded-lg p-4">
+    <div v-if="successMessage" class="bg-green-50 border border-green-200 rounded-md p-4">
       <div class="flex items-center">
         <svg class="w-5 h-5 text-green-600 mr-2" fill="currentColor" viewBox="0 0 20 20">
           <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
@@ -66,7 +67,7 @@
       </div>
     </div>
 
-    <div v-if="error" class="bg-red-50 border border-red-200 rounded-lg p-4">
+    <div v-if="error" class="bg-red-50 border border-red-200 rounded-md p-4">
       <div class="flex items-start">
         <svg class="w-5 h-5 text-red-600 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
           <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
@@ -86,7 +87,7 @@
     </div>
 
     <!-- Auto-refresh notification -->
-    <div v-if="showCountdown && (generateData || error)" class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+    <div v-if="showCountdown && (generateData || error)" class="bg-blue-50 border border-blue-200 rounded-md p-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center text-blue-700">
           <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,63 +113,63 @@
     </div>
 
     <!-- Generation Stats -->
-    <div v-if="generateData?.generationStats" class="bg-white rounded-lg shadow-md p-6">
-      <h3 class="text-lg font-semibold text-gray-900 mb-4">Generation Summary</h3>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="text-center p-4 bg-orange-50 rounded-lg">
-          <div class="text-2xl font-bold text-orange-600">{{ generateData.generationStats.totalFrames || 0 }}</div>
+    <div v-if="generateData?.generationStats" class="bg-white border border-[#E3DFD3] rounded-md p-6">
+      <p class="font-mono text-xs tracking-widest uppercase text-gray-400 mb-4">Generation Summary</p>
+      <div class="grid grid-cols-2 md:grid-cols-4 divide-x divide-[#E3DFD3]">
+        <div class="text-center px-2">
+          <div class="text-2xl font-bold text-[#FF5D01]">{{ generateData.generationStats.totalFrames || 0 }}</div>
           <div class="text-sm text-gray-600">Total Frames</div>
         </div>
-        <div class="text-center p-4 bg-green-50 rounded-lg">
+        <div class="text-center px-2">
           <div class="text-2xl font-bold text-green-600">{{ generateData.totalComponents || 0 }}</div>
           <div class="text-sm text-gray-600">Components</div>
         </div>
-        <div class="text-center p-4 bg-blue-50 rounded-lg">
-          <div class="text-2xl font-bold text-blue-600">{{ generateData.generationStats.skippedFrames || 0 }}</div>
+        <div class="text-center px-2">
+          <div class="text-2xl font-bold text-gray-400">{{ generateData.generationStats.skippedFrames || 0 }}</div>
           <div class="text-sm text-gray-600">Skipped</div>
         </div>
-        <div class="text-center p-4 bg-purple-50 rounded-lg">
-          <div class="text-2xl font-bold text-purple-600">{{ getUniqueComponentTypes() }}</div>
+        <div class="text-center px-2">
+          <div class="text-2xl font-bold text-[#6C4DF6]">{{ getUniqueComponentTypes() }}</div>
           <div class="text-sm text-gray-600">Types</div>
         </div>
       </div>
     </div>
 
     <!-- Figma Preview -->
-    <div v-if="generateData && figmaURL" class="bg-white rounded-lg shadow-md p-6">
-      <h3 class="text-lg font-semibold text-gray-900 mb-4">Original Figma Design</h3>
+    <div v-if="generateData && figmaURL" class="bg-white border border-[#E3DFD3] rounded-md p-6">
+      <p class="font-mono text-[10px] tracking-widest uppercase text-[#6C4DF6] mb-4">Original Figma Design</p>
       <iframe 
         :src="`https://www.figma.com/embed?embed_host=astra&url=${encodeURIComponent(figmaURL)}`"
-        class="w-full h-[600px] rounded-lg border shadow-inner" 
+        class="w-full h-[600px] rounded-md border border-[#E3DFD3]" 
         allowfullscreen
         loading="lazy"
       ></iframe>
     </div>
 
     <!-- Complete Astro File -->
-    <div v-if="generateData?.indexFile" class="bg-white rounded-lg shadow-md p-6">
+    <div v-if="generateData?.indexFile" class="bg-white border border-[#E3DFD3] rounded-md p-6">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-semibold text-gray-900">Complete index.astro File</h3>
+        <p class="font-mono text-[10px] tracking-widest uppercase text-[#FF5D01]">Complete index.astro File</p>
         <button 
           @click="copyToClipboard(generateData.indexFile, 'Complete Astro file')"
-          class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded transition-colors text-sm font-medium"
+          class="border border-gray-300 hover:border-gray-900 text-gray-700 hover:text-gray-900 py-2 px-4 rounded-md transition-colors text-sm font-medium"
         >
           Copy All
         </button>
       </div>
       <p class="text-gray-600 mb-4">Ready-to-use Astro page with all your components:</p>
-      <div class="bg-gray-50 rounded-lg p-4 max-h-96 overflow-auto">
-        <pre class="text-sm text-gray-800 whitespace-pre-wrap"><code>{{ generateData.indexFile }}</code></pre>
+      <div class="bg-gray-900 rounded-md p-4 max-h-96 overflow-auto">
+        <pre class="font-mono text-xs text-gray-100 whitespace-pre-wrap"><code>{{ generateData.indexFile }}</code></pre>
       </div>
     </div>
 
     <!-- Component Downloads -->
-    <div v-if="generateData?.sections?.length" class="bg-white rounded-lg shadow-md p-6">
+    <div v-if="generateData?.sections?.length" class="bg-white border border-[#E3DFD3] rounded-md p-6">
       <div class="flex items-center justify-between mb-6">
-        <h3 class="text-xl font-bold text-gray-900">Generated Components ({{ generateData.sections.length }})</h3>
+        <h3 class="text-xl font-black tracking-tight text-gray-900">Generated Components ({{ generateData.sections.length }})</h3>
         <button 
           @click="downloadAllComponents"
-          class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded transition-colors font-medium flex items-center"
+          class="bg-gray-900 hover:bg-black text-white py-2 px-4 rounded-md transition-colors font-medium flex items-center"
         >
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -181,16 +182,16 @@
         <div 
           v-for="section in generateData.sections" 
           :key="section.id"
-          class="border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
+          class="border border-[#E3DFD3] rounded-md overflow-hidden hover:border-gray-400 transition-colors"
         >
           <!-- Component Header -->
-          <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+          <div class="bg-[#FAFAF7] px-6 py-4 border-b border-[#E3DFD3]">
             <div class="flex items-center justify-between">
               <div>
                 <h4 class="text-lg font-semibold text-gray-900">{{ section.componentName }}.astro</h4>
                 <div class="flex items-center mt-1">
                   <span 
-                    class="text-xs px-2 py-1 rounded-full font-medium"
+                    class="text-xs px-2 py-1 rounded-md font-medium"
                     :class="getTypeClasses(section.componentType || section.type)"
                   >
                     {{ section.componentType || section.type }}
@@ -203,7 +204,7 @@
               </div>
               <button 
                 @click="copyComponent(section)"
-                class="bg-orange-500 hover:bg-orange-600 text-white py-2 px-3 rounded transition-colors text-sm font-medium"
+                class="bg-[#FF5D01] hover:bg-[#e05300] text-white py-2 px-3 rounded-md transition-colors text-sm font-medium"
               >
                 Copy
               </button>
@@ -219,7 +220,7 @@
                 <span 
                   v-for="(text, index) in section.texts.slice(0, 5)" 
                   :key="index" 
-                  class="inline-block bg-blue-50 text-blue-800 px-3 py-1 rounded-full text-xs font-medium"
+                  class="inline-block bg-blue-50 text-blue-800 px-3 py-1 rounded-md text-xs font-medium"
                 >
                   {{ text.length > 30 ? text.substring(0, 30) + '...' : text }}
                 </span>
@@ -231,8 +232,8 @@
 
             <!-- Component Code Preview -->
             <div>
-              <p class="text-sm font-medium text-gray-700 mb-2">Generated Code:</p>
-              <div class="bg-gray-900 text-gray-100 rounded-lg p-4 text-sm max-h-64 overflow-auto">
+              <p class="font-mono text-[10px] tracking-widest uppercase text-gray-400 mb-2">Generated Code</p>
+              <div class="bg-gray-900 text-gray-100 rounded-md p-4 font-mono text-xs max-h-64 overflow-auto">
                 <pre><code>{{ section.code }}</code></pre>
               </div>
             </div>

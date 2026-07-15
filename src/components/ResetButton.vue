@@ -1,7 +1,7 @@
 <template>
   <button
     @click="resetCreditsHandler"
-    class="bg-orange-700 text-white rounded-md px-4 py-2 flex items-center justify-center"
+    class="bg-[#FF5D01] hover:bg-[#e05300] text-white rounded-md px-4 py-2 flex items-center justify-center font-semibold text-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
     :disabled="loading"
   >
     <span v-if="!loading">Reset Credits</span>
@@ -14,6 +14,7 @@ import { ref } from "vue";
 
 const props = defineProps({
   userID: { type: String, required: true },
+  email: {type: String, required:true}
 });
 
 const loading = ref(false);
@@ -26,7 +27,7 @@ const resetCreditsHandler = async () => {
     const res = await fetch("/api/stripe-checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userID: props.userID }),
+      body: JSON.stringify({ userID: props.userID, email: props.email }),
     });
 
     const data = await res.json();

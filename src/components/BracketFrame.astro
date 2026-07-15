@@ -1,0 +1,33 @@
+---
+// Signature element: corner selection-marks, borrowed from Figma's own
+// inspect/selection UI. Wraps any block of content in four L-shaped
+// brackets instead of a generic rounded-card + shadow treatment.
+interface Props {
+  class?: string;
+  accent?: "violet" | "orange" | "line";
+}
+const { class: className = "", accent = "line" } = Astro.props;
+
+const accentColor =
+  accent === "violet" ? "#6C4DF6" : accent === "orange" ? "#FF5D01" : "#B9B4A3";
+---
+
+<div class:list={["relative p-8", className]}>
+  <span
+    class="absolute -top-px -left-px w-4 h-4 border-t-2 border-l-2"
+    style={{ borderColor: accentColor }}
+  />
+  <span
+    class="absolute -top-px -right-px w-4 h-4 border-t-2 border-r-2"
+    style={{ borderColor: accentColor }}
+  />
+  <span
+    class="absolute -bottom-px -left-px w-4 h-4 border-b-2 border-l-2"
+    style={{ borderColor: accentColor }}
+  />
+  <span
+    class="absolute -bottom-px -right-px w-4 h-4 border-b-2 border-r-2"
+    style={{ borderColor: accentColor }}
+  />
+  <slot />
+</div>

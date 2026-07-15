@@ -1,5 +1,9 @@
+---
+import BracketFrame from "@/components/BracketFrame.astro";
+---
+
 <!-- Registration Form -->
-<div class="bg-white rounded-3xl shadow-xl border border-gray-100 p-8">
+<BracketFrame accent="violet" class="bg-white">
     <form
         id="registerForm"
         action="/api/auth/register"
@@ -20,7 +24,7 @@
                     id="firstName"
                     name="firstName"
                     required
-                    class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 outline-none"
+                    class="w-full px-4 py-3 rounded-md border border-gray-300 focus:ring-2 focus:ring-[#FF5D01] focus:border-transparent transition-all duration-200 outline-none"
                     placeholder="John"
                 />
             </div>
@@ -36,7 +40,7 @@
                     id="lastName"
                     name="lastName"
                     required
-                    class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 outline-none"
+                    class="w-full px-4 py-3 rounded-md border border-gray-300 focus:ring-2 focus:ring-[#FF5D01] focus:border-transparent transition-all duration-200 outline-none"
                     placeholder="Doe"
                 />
             </div>
@@ -55,7 +59,7 @@
                 id="email"
                 name="email"
                 required
-                class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 outline-none"
+                class="w-full px-4 py-3 rounded-md border border-gray-300 focus:ring-2 focus:ring-[#FF5D01] focus:border-transparent transition-all duration-200 outline-none"
                 placeholder="john@example.com"
             />
         </div>
@@ -75,7 +79,7 @@
                     name="password"
                     required
                     minlength="8"
-                    class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 outline-none pr-12"
+                    class="w-full px-4 py-3 rounded-md border border-gray-300 focus:ring-2 focus:ring-[#FF5D01] focus:border-transparent transition-all duration-200 outline-none pr-12"
                     placeholder="••••••••"
                 />
                 <button
@@ -138,7 +142,7 @@
                             name="confirmPassword"
                             required
                             minlength="8"
-                            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-200 outline-none"
+                            class="w-full px-4 py-3 rounded-md border border-gray-300 focus:ring-2 focus:ring-[#FF5D01] focus:border-transparent transition-all duration-200 outline-none"
                             placeholder="••••••••"
                         />
                     </div> -->
@@ -150,7 +154,7 @@
                             id="terms"
                             name="terms"
                             required
-                            class="mt-1 w-4 h-4 text-orange-600 bg-gray-100 border-gray-300 rounded focus:ring-orange-500 focus:ring-2"
+                            class="mt-1 w-4 h-4 text-[#FF5D01] bg-gray-100 border-gray-300 rounded focus:ring-[#FF5D01] focus:ring-2"
                         />
                         <label
                             for="terms"
@@ -159,13 +163,13 @@
                             I agree to the
                             <a
                                 href="/terms"
-                                class="text-orange-600 hover:text-orange-700 underline"
+                                class="text-[#FF5D01] hover:text-[#e05300] underline"
                                 >Terms of Service</a
                             >
                             and
                             <a
                                 href="/privacy"
-                                class="text-orange-600 hover:text-orange-700 underline"
+                                class="text-[#FF5D01] hover:text-[#e05300] underline"
                                 >Privacy Policy</a
                             >
                         </label>
@@ -177,7 +181,7 @@
                             type="checkbox"
                             id="marketing"
                             name="marketing"
-                            class="mt-1 w-4 h-4 text-orange-600 bg-gray-100 border-gray-300 rounded focus:ring-orange-500 focus:ring-2"
+                            class="mt-1 w-4 h-4 text-[#FF5D01] bg-gray-100 border-gray-300 rounded focus:ring-[#FF5D01] focus:ring-2"
                         />
                         <label
                             for="marketing"
@@ -191,7 +195,7 @@
         <!-- Submit Button -->
         <button
             type="submit"
-            class="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-semibold py-4 px-6 rounded-xl shadow-lg transform hover:scale-[1.02] transition-all duration-300 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
+            class="w-full bg-[#FF5D01] hover:bg-[#e05300] text-white font-semibold py-4 px-6 rounded-md transition-all duration-200"
         >
             Create Account
         </button>
@@ -213,7 +217,7 @@
                     <div class="mt-6 grid grid-cols-2 gap-3">
                         <button
                             type="button"
-                            class="w-full inline-flex justify-center py-3 px-4 rounded-xl border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all duration-200"
+                            class="w-full inline-flex justify-center py-3 px-4 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all duration-200"
                         >
                             <svg class="w-5 h-5" viewBox="0 0 24 24">
                                 <path
@@ -238,7 +242,7 @@
 
                         <button
                             type="button"
-                            class="w-full inline-flex justify-center py-3 px-4 rounded-xl border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all duration-200"
+                            class="w-full inline-flex justify-center py-3 px-4 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all duration-200"
                         >
                             <svg
                                 class="w-5 h-5"
@@ -252,4 +256,4 @@
                             <span class="ml-2">GitHub</span>
                         </button>
                     </div>-->
-</div>
+</BracketFrame>

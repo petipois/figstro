@@ -5,9 +5,17 @@ import { SignIn } from "@clerk/astro/components";
 
 <Layout title="Figstro - Login">
     <div
-        class="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50 flex items-center justify-center px-6 py-12"
+        class="relative min-h-screen bg-[#FAFAF7] flex items-center justify-center px-6 py-12 overflow-hidden"
     >
+        <div
+            class="pointer-events-none absolute inset-0 [background-image:linear-gradient(#E3DFD3_1px,transparent_1px),linear-gradient(90deg,#E3DFD3_1px,transparent_1px)] [background-size:40px_40px] opacity-40"
+        >
+        </div>
+
         <div class="relative z-10 w-full max-w-md">
+            <p class="font-mono text-xs tracking-[0.25em] uppercase text-gray-500 mb-4 text-center">
+                Sign in
+            </p>
             <SignIn />
         </div>
     </div>

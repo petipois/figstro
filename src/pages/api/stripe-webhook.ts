@@ -2,7 +2,8 @@ import type { APIRoute } from "astro";
 import Stripe from "stripe";
 import { resetCredits } from "@/lib/appwrite";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: "2025-08-27.basil" });
+const stripe = new Stripe(import.meta.env.STRIPE_SECRET_KEY!, { apiVersion: "2025-08-27.basil" });
+const WEBHOOK_SECRET = import.meta.env.STRIPE_WEBHOOK_SECRET!;
 
 export const POST: APIRoute = async ({ request }) => {
   const payload = await request.text();
@@ -17,7 +18,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     // ⚡ Production: verify signature
-    event = stripe.webhooks.constructEvent(payload, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+    event = stripe.webhooks.constructEvent(payload, sig, WEBHOOK_SECRET);
   } catch (err) {
     console.error("Webhook signature verification failed:", err);
     return new Response("Webhook Error", { status: 400 });

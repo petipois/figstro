@@ -11,6 +11,10 @@ export const navLinks = [
         label: "Features",
         link: "/#features",
     },
+     {
+        label: "Pricing",
+        link: "/#pricing",
+    },
     {
         label: "Register",
         link: "/register",
@@ -25,14 +29,6 @@ export const loggedInLinks = [
     {
         label: "Home",
         link: "/",
-    },
- {
-        label: "How It Works",
-        link: "/#how-it-works",
-    },
-    {
-        label: "Features",
-        link: "/#features",
     },
     {
         label: "Convert",

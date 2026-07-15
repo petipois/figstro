@@ -2,6 +2,7 @@
 import { howItWorksSteps } from "@/lib/consts";
 import Layout from "../layouts/Layout.astro";
 import Button from "@/components/starwind/button";
+import BracketFrame from "@/components/BracketFrame.astro";
 ---
 
 <Layout>
@@ -9,149 +10,130 @@ import Button from "@/components/starwind/button";
 
   <!-- Hero Section -->
   <section
-    class="relative flex flex-col items-center justify-center min-h-screen text-center bg-gradient-to-br from-orange-50 via-white to-orange-50 px-6 py-20"
+    class="relative flex flex-col items-center justify-center min-h-screen text-center bg-[#FAFAF7] px-6 py-20 overflow-hidden"
   >
-    <div class="relative z-10 max-w-4xl mx-auto">
-      <span class="flex justify-center items-center gap-4">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="84"
-          height="84"
-          viewBox="0 0 128 128"
-          ><!-- Icon from Devicon by konpa - https://github.com/devicons/devicon/blob/master/LICENSE -->
-          <path
-            fill="#0acf83"
-            d="M45.5 129c11.9 0 21.5-9.6 21.5-21.5V86H45.5C33.6 86 24 95.6 24 107.5S33.6 129 45.5 129m0 0"
-          ></path><path
-            fill="#a259ff"
-            d="M24 64.5C24 52.6 33.6 43 45.5 43H67v43H45.5C33.6 86 24 76.4 24 64.5m0 0"
-          ></path><path
-            fill="#f24e1e"
-            d="M24 21.5C24 9.6 33.6 0 45.5 0H67v43H45.5C33.6 43 24 33.4 24 21.5m0 0"
-          ></path><path
-            fill="#ff7262"
-            d="M67 0h21.5C100.4 0 110 9.6 110 21.5S100.4 43 88.5 43H67zm0 0"
-          ></path><path
-            fill="#1abcfe"
-            d="M110 64.5c0 11.9-9.6 21.5-21.5 21.5S67 76.4 67 64.5S76.6 43 88.5 43S110 52.6 110 64.5m0 0"
-          ></path></svg
-        >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          ><!-- Icon from Simple Icons by Simple Icons Collaborators - https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md -->
-          <path
-            fill="#888888"
-            d="M12 .037C5.373.037 0 5.394 0 12s5.373 11.963 12 11.963c6.628 0 12-5.357 12-11.963S18.627.037 12 .037m-.541 4.8c1.91-.13 3.876.395 5.432 1.934c1.426 1.437 2.51 3.44 2.488 5.317h2.133l-4.444 4.963l-4.445-4.963h2.313c-.001-1.724-.427-2.742-1.78-4.076c-1.325-1.336-2.667-2.11-4.978-2.303a9.2 9.2 0 0 1 3.281-.871zM6.934 6.95l4.445 4.963H9.066c0 1.724.426 2.742 1.778 4.076c1.326 1.336 2.667 2.112 4.978 2.305c-2.684 1.268-6.22 1.398-8.71-1.064c-1.427-1.437-2.512-3.44-2.489-5.317H2.488z"
-          ></path></svg
-        >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="84"
-          height="84"
-          viewBox="0 0 128 128"
-          ><!-- Icon from Devicon by konpa - https://github.com/devicons/devicon/blob/master/LICENSE -->
-          <defs
-            ><linearGradient
-              id="SVGWGe9Jdbv"
-              x1="882.997"
-              x2="638.955"
-              y1="27.113"
-              y2="866.902"
-              gradientTransform="scale(.1)"
-              gradientUnits="userSpaceOnUse"
-              ><stop offset="0" stop-color="#000014"></stop><stop
-                offset="1"
-                stop-color="#150426"></stop></linearGradient
-            ><linearGradient
-              id="SVGGmCt8clO"
-              x1="1001.68"
-              x2="790.326"
-              y1="652.45"
-              y2="1094.91"
-              gradientTransform="scale(.1)"
-              gradientUnits="userSpaceOnUse"
-              ><stop offset="0" stop-color="#ff1639"></stop><stop
-                offset="1"
-                stop-color="#ff1639"
-                stop-opacity="0"></stop></linearGradient
-            ></defs
-          ><path
-            fill="url(#SVGWGe9Jdbv)"
-            d="M81.504 9.465c.973 1.207 1.469 2.836 2.457 6.09l21.656 71.136a90 90 0 0 0-25.89-8.765L65.629 30.28a1.833 1.833 0 0 0-3.52.004L48.18 77.902a90.1 90.1 0 0 0-26.003 8.778l21.758-71.14c.996-3.25 1.492-4.876 2.464-6.083a8 8 0 0 1 3.243-2.398c1.433-.575 3.136-.575 6.535-.575H71.72c3.402 0 5.105 0 6.543.579a8 8 0 0 1 3.242 2.402Zm0 0"
-          ></path><path
-            fill="#ff5d01"
-            d="M84.094 90.074c-3.57 3.055-10.696 5.137-18.903 5.137c-10.07 0-18.515-3.137-20.754-7.356c-.8 2.418-.98 5.184-.98 6.954c0 0-.527 8.675 5.508 14.71a5.67 5.67 0 0 1 5.672-5.671c5.37 0 5.367 4.683 5.363 8.488v.336c0 5.773 3.527 10.719 8.543 12.805a11.6 11.6 0 0 1-1.172-5.098c0-5.508 3.23-7.555 6.988-9.938c2.989-1.894 6.309-4 8.594-8.222a15.5 15.5 0 0 0 1.875-7.41a15.6 15.6 0 0 0-.734-4.735m0 0"
-          ></path><path
-            fill="url(#SVGGmCt8clO)"
-            d="M84.094 90.074c-3.57 3.055-10.696 5.137-18.903 5.137c-10.07 0-18.515-3.137-20.754-7.356c-.8 2.418-.98 5.184-.98 6.954c0 0-.527 8.675 5.508 14.71a5.67 5.67 0 0 1 5.672-5.671c5.37 0 5.367 4.683 5.363 8.488v.336c0 5.773 3.527 10.719 8.543 12.805a11.6 11.6 0 0 1-1.172-5.098c0-5.508 3.23-7.555 6.988-9.938c2.989-1.894 6.309-4 8.594-8.222a15.5 15.5 0 0 0 1.875-7.41a15.6 15.6 0 0 0-.734-4.735m0 0"
-          ></path></svg
-        >
-      </span>
-      <h1
-        class="text-5xl md:text-7xl lg:text-8xl font-extrabold mb-6 text-gray-900 tracking-tight"
+    <!-- grid-paper backdrop -->
+    <div
+      class="pointer-events-none absolute inset-0 [background-image:linear-gradient(#E3DFD3_1px,transparent_1px),linear-gradient(90deg,#E3DFD3_1px,transparent_1px)] [background-size:40px_40px] opacity-40"
+    >
+    </div>
+
+    <div class="relative z-10 max-w-5xl mx-auto">
+      <p
+        class="font-mono text-xs tracking-[0.25em] uppercase text-gray-500 mb-6"
       >
-        <span
-          class="bg-gradient-to-r from-orange-600 to-orange-500 bg-clip-text text-transparent"
-        >
-          Figstro
-        </span>
+        Design layer → Code layer
+      </p>
+
+      <h1
+        class="text-5xl md:text-7xl lg:text-8xl font-black mb-6 text-gray-900 tracking-tight"
+      >
+        Figma becomes
+        <span class="block text-[#FF5D01]">Astro.</span>
       </h1>
       <h2
-        class="text-xl md:text-2xl lg:text-3xl mb-8 text-gray-700 max-w-3xl mx-auto leading-relaxed"
+        class="text-lg md:text-xl mb-14 text-gray-600 max-w-2xl mx-auto leading-relaxed"
       >
-        Transform your Figma designs into clean Astro components instantly—no
-        setup, no hassle
+        Paste a Figma file URL. Get production-ready Astro components back —
+        no setup, no hand-tracing layers.
       </h2>
 
+      <!-- Signature: Figma frame -> dashed measurement line -> code block -->
       <div
-        class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12"
+        class="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-0 mb-14"
+      >
+        <BracketFrame accent="violet" class="bg-white w-64">
+          <p
+            class="font-mono text-[10px] tracking-widest uppercase text-[#6C4DF6] mb-4"
+          >
+            Selected frame
+          </p>
+          <div class="space-y-2 text-left">
+            <div class="h-3 w-3/4 bg-[#6C4DF6]/20 rounded-sm"></div>
+            <div class="h-3 w-1/2 bg-[#6C4DF6]/20 rounded-sm"></div>
+            <div class="h-10 w-full bg-[#6C4DF6]/10 border border-dashed border-[#6C4DF6]/40 rounded-sm"></div>
+            <div class="h-3 w-2/3 bg-[#6C4DF6]/20 rounded-sm"></div>
+          </div>
+          <p class="font-mono text-[10px] text-gray-400 mt-4">375 × 812</p>
+        </BracketFrame>
+
+        <!-- dimension line connector -->
+        <div class="hidden md:flex flex-col items-center px-6 w-32">
+          <span class="font-mono text-[10px] text-gray-400 mb-1">figstro</span>
+          <div class="w-full border-t border-dashed border-gray-300 relative">
+            <span class="absolute -top-1 left-0 w-px h-2 bg-gray-300"></span>
+            <span class="absolute -top-1 right-0 w-px h-2 bg-gray-300"></span>
+          </div>
+        </div>
+
+        <BracketFrame accent="orange" class="bg-gray-900 w-64 text-left">
+          <p
+            class="font-mono text-[10px] tracking-widest uppercase text-[#FF5D01] mb-4"
+          >
+            Astro output
+          </p>
+          <pre class="font-mono text-[11px] leading-relaxed text-gray-300"><span class="text-[#FF5D01]">---</span>
+<span class="text-blue-300">import</span> Hero <span class="text-blue-300">from</span> <span class="text-green-300">"./Hero.astro"</span>
+<span class="text-[#FF5D01]">---</span>
+&lt;<span class="text-orange-300">Hero</span> /&gt;</pre>
+        </BracketFrame>
+      </div>
+
+      <div
+        class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-6"
       >
         <Button
           href="/converter"
-          class="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-semibold py-4 px-8 rounded-2xl shadow-xl transform hover:scale-105 transition-all duration-300 hover:shadow-2xl"
+          class="bg-[#FF5D01] hover:bg-[#e05300] text-white font-semibold py-4 px-8 rounded-md transition-all duration-200"
         >
           Start Converting Free →
         </Button>
 
         <Button
           href="#how-it-works"
-          class="border-2 border-orange-500 text-orange-600 hover:bg-orange-50 font-semibold py-4 px-8 rounded-2xl transition-all duration-300"
+          class="border border-gray-300 text-white hover:border-gray-900 hover:text-orange-400 font-semibold py-4 px-8 rounded-md transition-all duration-200"
         >
           See How It Works
         </Button>
       </div>
 
-      <p class="text-sm text-gray-500">• Instant preview • Clean code output</p>
+      <p class="font-mono text-xs text-gray-400 tracking-wide">
+        instant preview · clean code output
+      </p>
     </div>
   </section>
 
   <!-- How It Works Section -->
-  <section class="py-20 px-6 bg-white" id="how-it-works">
-    <div class="max-w-7xl mx-auto">
-      <div class="text-center mb-16">
-        <h2 class="text-4xl md:text-5xl font-bold mb-6 text-gray-900">
-          How It Works
+  <section class="py-24 px-6 bg-white border-t border-[#E3DFD3]" id="how-it-works">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-16">
+        <p class="font-mono text-xs tracking-[0.25em] uppercase text-gray-400 mb-3">
+          Process
+        </p>
+        <h2 class="text-4xl md:text-5xl font-black mb-4 text-gray-900 tracking-tight">
+          How it works
         </h2>
-        <p class="text-xl text-gray-600 max-w-2xl mx-auto">
-          Three simple steps to convert your Figma designs to production-ready
-          Astro components
+        <p class="text-lg text-gray-600 max-w-xl">
+          Three steps, in order, from URL to component.
         </p>
       </div>
 
-      <div class="grid md:grid-cols-3 gap-8 lg:gap-12">
+      <div class="grid md:grid-cols-3">
         {
-          howItWorksSteps.map((step: any) => (
-            <div class="group relative p-8 bg-gradient-to-br from-orange-50 to-white rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
-              <div class="absolute -top-4 -left-4 w-12 h-12 bg-gradient-to-r from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg">
-                {step.number}
-              </div>
-              <h3 class="text-2xl font-bold mb-4 text-gray-900 mt-4">
+          howItWorksSteps.map((step: any, i: number) => (
+            <div
+              class:list={[
+                "p-8 border-t border-[#E3DFD3] md:border-t-0",
+                i > 0 && "md:border-l md:border-[#E3DFD3]",
+              ]}
+            >
+              <p class="font-mono text-sm text-gray-400 mb-4">
+                {String(step.number).padStart(2, "0")}
+              </p>
+              <h3 class="text-xl font-bold mb-3 text-gray-900">
                 {step.title}
               </h3>
-              <p class="text-gray-700 leading-relaxed">{step.content} </p>
+              <p class="text-gray-600 leading-relaxed">{step.content}</p>
             </div>
           ))
         }
@@ -160,137 +142,174 @@ import Button from "@/components/starwind/button";
   </section>
 
   <!-- Features Section -->
-  <section
-    class="py-20 px-6 bg-gradient-to-br from-gray-50 to-white"
-    id="features"
-  >
-    <div class="max-w-7xl mx-auto">
-      <div class="text-center mb-16">
-        <h2 class="text-4xl md:text-5xl font-bold mb-6 text-gray-900">
-          Why Choose Figstro?
+  <section class="py-24 px-6 bg-[#FAFAF7] border-t border-[#E3DFD3]" id="features">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-16">
+        <p class="font-mono text-xs tracking-[0.25em] uppercase text-gray-400 mb-3">
+          Why Figstro
+        </p>
+        <h2 class="text-4xl md:text-5xl font-black mb-4 text-gray-900 tracking-tight">
+          Built to move fast
         </h2>
-        <p class="text-xl text-gray-600 max-w-2xl mx-auto">
-          Built for developers who want to move fast without compromising on
-          code quality
+        <p class="text-lg text-gray-600 max-w-xl">
+          For developers who want speed without giving up code quality.
         </p>
       </div>
 
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <div
-          class="p-8 bg-white rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
-        >
-          <div
-            class="w-16 h-16 bg-gradient-to-r from-green-400 to-green-500 rounded-2xl flex items-center justify-center mb-6"
-          >
-            <svg
-              class="w-8 h-8 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-            </svg>
-          </div>
-          <h3 class="text-2xl font-bold mb-4 text-gray-900">Lightning Fast</h3>
-          <p class="text-gray-700 leading-relaxed">
-            Convert designs to code in seconds, not hours. Perfect for
+      <div class="grid md:grid-cols-3 gap-px bg-[#E3DFD3]">
+        <div class="bg-white p-8">
+          <p class="font-mono text-[10px] tracking-widest uppercase text-[#FF5D01] mb-4">
+            01 / speed
+          </p>
+          <h3 class="text-xl font-bold mb-3 text-gray-900">Lightning fast</h3>
+          <p class="text-gray-600 leading-relaxed">
+            Convert designs to code in seconds, not hours. Built for
             hackathons, rapid prototyping, and tight deadlines.
           </p>
         </div>
 
-        <div
-          class="p-8 bg-white rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
-        >
-          <div
-            class="w-16 h-16 bg-gradient-to-r from-blue-400 to-blue-500 rounded-2xl flex items-center justify-center mb-6"
-          >
-            <svg
-              class="w-8 h-8 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-            </svg>
-          </div>
-          <h3 class="text-2xl font-bold mb-4 text-gray-900">Clean Code</h3>
-          <p class="text-gray-700 leading-relaxed">
-            Generated Astro components follow best practices with semantic HTML,
-            organized CSS, and maintainable structure.
+        <div class="bg-white p-8">
+          <p class="font-mono text-[10px] tracking-widest uppercase text-[#6C4DF6] mb-4">
+            02 / quality
+          </p>
+          <h3 class="text-xl font-bold mb-3 text-gray-900">Clean code</h3>
+          <p class="text-gray-600 leading-relaxed">
+            Generated Astro components follow best practices — semantic
+            HTML, organized CSS, and maintainable structure.
           </p>
         </div>
 
-        <div
-          class="p-8 bg-white rounded-3xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
-        >
-          <div
-            class="w-16 h-16 bg-gradient-to-r from-purple-400 to-purple-500 rounded-2xl flex items-center justify-center mb-6"
-          >
-            <svg
-              class="w-8 h-8 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-              ></path>
-            </svg>
-          </div>
-          <h3 class="text-2xl font-bold mb-4 text-gray-900">
-            Beginner Friendly
-          </h3>
-          <p class="text-gray-700 leading-relaxed">
-            No complex setup or configuration. Just paste your URL and get
-            started—perfect for designers learning to code.
+        <div class="bg-white p-8">
+          <p class="font-mono text-[10px] tracking-widest uppercase text-gray-500 mb-4">
+            03 / access
+          </p>
+          <h3 class="text-xl font-bold mb-3 text-gray-900">Beginner friendly</h3>
+          <p class="text-gray-600 leading-relaxed">
+            No complex setup or configuration. Paste your URL and get
+            started — perfect for designers learning to code.
           </p>
         </div>
       </div>
     </div>
   </section>
-  
-<!-- Call-to-Action Section -->
-<section
-  class="py-20 px-6 bg-gradient-to-r from-orange-500 to-orange-600 text-white"
->
-  <div class="max-w-4xl mx-auto text-center">
-    <h2 class="text-4xl md:text-5xl font-bold mb-6">
-      Ready to Transform Your Workflow?
-    </h2>
-    <p class="text-xl md:text-2xl mb-10 text-orange-100 leading-relaxed">
-      Join thousands of developers who've already streamlined their
-      design-to-code process with Figstro
-    </p>
 
-    <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-      <Button
-        href="/converter"
-        class="bg-white text-orange-600 hover:bg-gray-50 font-semibold py-4 px-8 rounded-2xl shadow-xl transform hover:scale-105 transition-all duration-300 hover:shadow-2xl"
-      >
-        Start Converting Now
-      </Button>
+  <!-- Pricing Section -->
+  <section class="py-24 px-6 bg-white border-t border-[#E3DFD3]" id="pricing">
+    <div class="max-w-5xl mx-auto">
+      <div class="mb-16">
+        <p
+          class="font-mono text-xs tracking-[0.25em] uppercase text-gray-400 mb-3"
+        >
+          Pricing
+        </p>
+        <h2
+          class="text-4xl md:text-5xl font-black mb-4 text-gray-900 tracking-tight"
+        >
+          Pay for credits, not seats
+        </h2>
+        <p class="text-lg text-gray-600 max-w-xl">
+          Every account starts with free credits. Buy more only when you run
+          out — no subscription.
+        </p>
+      </div>
 
-      <Button
-        href="/register"
-        class="border-2 border-white text-white hover:bg-white hover:text-orange-600 font-semibold py-4 px-8 rounded-2xl transition-all duration-300"
-      >
-        Create Free Account
-      </Button>
+      <div class="grid md:grid-cols-2 gap-8">
+        <!-- Starter -->
+        <BracketFrame accent="violet" class="bg-white">
+          <p
+            class="font-mono text-[10px] tracking-widest uppercase text-[#6C4DF6] mb-6"
+          >
+            Starter
+          </p>
+          <p class="text-4xl font-black text-gray-900 mb-1">Free</p>
+          <p class="text-sm text-gray-500 mb-8">
+           5 Credits included when you sign up
+          </p>
+          <ul class="space-y-3 text-sm text-gray-600 mb-10">
+            <li class="flex gap-3">
+              <span class="font-mono text-[#6C4DF6]">→</span> Figma-to-Astro conversion
+            </li>
+            <li class="flex gap-3">
+              <span class="font-mono text-[#6C4DF6]">→</span> Live Figma preview
+            </li>
+            <li class="flex gap-3">
+              <span class="font-mono text-[#6C4DF6]">→</span> Copy or download components
+            </li>
+          </ul>
+          <Button
+            href="/register"
+            class="w-full block text-center border border-gray-300 text-white hover:border-gray-900 hover:font-semibold py-3 px-6 rounded-md transition-all duration-200"
+          >
+            Create Free Account
+          </Button>
+        </BracketFrame>
+
+        <!-- Reset Pack -->
+        <BracketFrame accent="orange" class="bg-gray-900 text-white">
+          <p
+            class="font-mono text-[10px] tracking-widest uppercase text-[#FF5D01] mb-6"
+          >
+            Reset pack
+          </p>
+          <p class="text-4xl font-black mb-1">
+            $9.99
+          </p>
+          <p class="text-sm text-gray-400 mb-8">Resets your balance to 20 credits</p>
+          <ul class="space-y-3 text-sm text-gray-300 mb-10">
+            <li class="flex gap-3">
+              <span class="font-mono text-[#FF5D01]">→</span> 20 conversion credits
+            </li>
+            <li class="flex gap-3">
+              <span class="font-mono text-[#FF5D01]">→</span> One-time payment, no subscription
+            </li>
+            <li class="flex gap-3">
+              <span class="font-mono text-[#FF5D01]">→</span> Credits never expire
+            </li>
+          </ul>
+          <Button
+            href="/converter"
+            class="w-full block text-center bg-[#FF5D01] hover:bg-[#e05300] text-white font-semibold py-3 px-6 rounded-md transition-all duration-200"
+          >
+            Get 20 Credits
+          </Button>
+        </BracketFrame>
+      </div>
     </div>
+  </section>
 
-    <p class="text-sm text-orange-200 mt-6">Get started in under 30 seconds</p>
-  </div>
-</section>
+  <!-- Call-to-Action Section -->
+  <section class="py-24 px-6 bg-gray-900 text-white">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="font-mono text-xs tracking-[0.25em] uppercase text-gray-500 mb-4">
+        Ready when you are
+      </p>
+      <h2 class="text-4xl md:text-5xl font-black mb-6 tracking-tight">
+        Ready to transform your workflow?
+      </h2>
+      <p class="text-lg text-gray-400 mb-12 leading-relaxed">
+        Join developers who've already streamlined their design-to-code
+        process with Figstro.
+      </p>
 
+      <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+        <Button
+          href="/converter"
+          class="bg-[#FF5D01] hover:bg-[#e05300] text-white font-semibold py-4 px-8 rounded-md transition-all duration-200"
+        >
+          Start Converting Now
+        </Button>
+
+        <Button
+          href="/register"
+          class="border border-gray-700 text-white hover:border-white font-semibold py-4 px-8 rounded-md transition-all duration-200"
+        >
+          Create Free Account
+        </Button>
+      </div>
+
+      <p class="font-mono text-xs text-gray-500 mt-8 tracking-wide">
+        get started in under 30 seconds
+      </p>
+    </div>
+  </section>
 </Layout>
