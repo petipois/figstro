@@ -1,0 +1,14 @@
+# Robots.txt for Figstro (https://figstro.appwrite.network)
+
+User-agent: *
+Allow: /
+Allow: /converter
+
+# Disallow transient workflows and critical internal routes
+Disallow: /api/
+Disallow: /success
+Disallow: /cancel
+Disallow: /register
+Disallow: /login
+
+Sitemap: https://figstro.appwrite.network/sitemap.xml
