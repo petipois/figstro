@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 
-const FIGMA_TOKEN = import.meta.env.FIGMA_ACCESS_TOKEN || process.env.FIGMA_ACCESS_TOKEN;
+const FIGMA_TOKEN = import.meta.env.FIGMA_ACCESS_TOKEN;
 const SITE_ORIGIN = "https://figstro.netlify.app";
 
 // --------------------------
@@ -181,7 +181,15 @@ export const POST: APIRoute = async ({ request }) => {
     const figmaResponse = await fetch(`https://api.figma.com/v1/files/${fileKey}`, {
       headers: { "X-Figma-Token": FIGMA_TOKEN, "User-Agent": "Figstro-App/1.0" },
     });
-    if (!figmaResponse.ok) throw new Error(`Figma API error ${figmaResponse.status}: ${figmaResponse.statusText}`);
+    if (!figmaResponse.ok) {
+      const body = await figmaResponse.json().catch(() => null);
+      const detail = body?.err || body?.message || figmaResponse.statusText;
+      const hint =
+        figmaResponse.status === 403
+          ? " — this file isn't accessible to the public API. Check that its Figma share setting is \"Anyone with the link\" → Can view (not \"Only people invited\", and not password-protected, since the API can't pass a link password)."
+          : "";
+      throw new Error(`Figma API error ${figmaResponse.status}: ${detail}${hint}`);
+    }
 
     const data = await figmaResponse.json();
     if (!data.document) throw new Error("Invalid Figma file structure");
