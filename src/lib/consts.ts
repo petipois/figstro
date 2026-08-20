@@ -62,5 +62,5 @@ export const howItWorksSteps = [
     content: "Get perfectly structured Astro components with clean, maintainable code ready for your project in seconds."
   }
 ];
-export const defaultCredits = 5;
+export const defaultCredits = 1;
 export const paidCredits =20;
