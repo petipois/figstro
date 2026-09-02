@@ -3,26 +3,24 @@ import Layout from "@/layouts/Layout.astro";
 import Figstro from "@/components/Figstro.vue";
 import ResetButton from "@/components/ResetButton.vue";
 import BracketFrame from "@/components/BracketFrame.astro";
-import { addEmail,isEmailInDB,createCreditAccount, getUserInfo } from "@/lib/appwrite";
+import { addEmail, isEmailInDB, getOrCreateUserAccount } from "@/lib/appwrite";
 import { paidCredits } from "@/lib/consts";
 
 const user = await Astro.locals.currentUser();
 let userCredits;
-let userEmail; 
-if (user) {
-  const credits = await getUserInfo(user.id);
-  userEmail = user.emailAddresses[0].emailAddress;
-    const email = await isEmailInDB(user.id);
-    if(!email)
-    {
-      await addEmail(user.id, userEmail)
-    }
-  userCredits = credits?.credits;
-  if(!userCredits)
-{
-  await createCreditAccount(user.id,user.emailAddresses[0].emailAddress);
-}
+let userEmail;
 
+if (user) {
+  userEmail = user.emailAddresses[0].emailAddress;
+
+  const account = await getOrCreateUserAccount(user.id, userEmail);
+  userCredits = account.credits;
+
+  // covers users created before email was tracked
+  const hasEmail = await isEmailInDB(user.id);
+  if (!hasEmail) {
+    await addEmail(user.id, userEmail);
+  }
 }
 ---
 
@@ -77,7 +75,7 @@ if (user) {
             </div>
 
             <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
-              <ResetButton userID={user?.id!} email={userEmail!} client:load />
+              <ResetButton userID={user?.id} email={userEmail} client:load />
             </div>
 
             <!-- Benefits section -->

@@ -16,7 +16,30 @@ function resolveUserID(userID: string) {
   if (!userID) throw new Error("No user ID provided");
   return userID;
 }
+// Get a user's row, creating one if it doesn't exist
+export async function getOrCreateUserAccount(userID: string, email?: string): Promise<any> {
+  const id = resolveUserID(userID);
 
+  const existing = await getUserInfo(id);
+  if (existing) return existing;
+
+  try {
+    const response = await table.createRow(DATABASE_ID, CREDITS_TABLE, ID.unique(), {
+      user_id: id,
+      credits: defaultCredits,
+      email: email,
+    });
+    return response;
+  } catch (error: any) {
+    // Handle race: another request created the row between our check and createRow
+    if (error?.code === 409) {
+      const row = await getUserInfo(id);
+      if (row) return row;
+    }
+    console.error("Failed to get or create user account:", error);
+    throw error;
+  }
+}
 // Get a user's row by userID
 export async function getUserInfo(userID: string): Promise<any> {
   const id = resolveUserID(userID);
