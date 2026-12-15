@@ -1,596 +1,268 @@
 <template>
-  <section class="w-full max-w-6xl mx-auto py-8 space-y-6 text-left">
-    <!-- Header -->
-    <div class="text-center mb-8">
-      <p class="font-mono text-xs tracking-[0.25em] uppercase text-gray-400 mb-3">Converter</p>
-      <h1 class="text-3xl font-black tracking-tight text-gray-900 mb-2">Figma to Astro Converter</h1>
-      <p class="text-gray-600">Transform your Figma designs into production-ready Astro components</p>
-    </div>
-
-    <!-- Input Section -->
-    <div class="bg-white border border-[#E3DFD3] rounded-md p-6">
-      <label class="block text-sm font-medium text-gray-700 mb-2">
-        Figma File URL
-        <span class="text-[#FF5D01]">*</span>
-      </label>
-      <div class="flex gap-3">
-        <input 
-          type="text" 
-          v-model="figmaURL"
-          placeholder="https://www.figma.com/file/..."
-          class="flex-1 px-4 py-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#FF5D01] focus:border-[#FF5D01] transition-colors"
-          :class="{ 'border-red-300': urlError }"
-          @input="validateURL"
+  <div class="w-full space-y-6 text-left">
+    <!-- Input -->
+    <form class="panel p-5 sm:p-6" @submit.prevent="convert">
+      <label for="figma-url" class="mb-2 block text-sm font-semibold text-ink">Figma file link</label>
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <input
+          id="figma-url"
+          v-model.trim="figmaURL"
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          placeholder="https://www.figma.com/design/…"
+          :disabled="busy"
+          class="flex-1 rounded-md border-line-strong px-4 py-3 font-mono text-sm focus:border-brand focus:ring-brand disabled:bg-gray-50"
+          :class="{ 'border-red-400': showUrlError }"
         />
-        <button 
-          @click="sendFigma" 
-          :disabled="loading || !isValidURL || !figmaURL.trim()"
-          class="bg-[#FF5D01] hover:bg-[#e05300] text-white font-semibold py-3 px-6 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {{ loading ? "Processing..." : "Convert Design" }}
+        <button type="submit" class="btn btn-primary sm:w-44" :disabled="busy || !canSubmit">
+          <svg v-if="busy" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          {{ busy ? "Converting…" : credits > 0 ? "Convert · 1 credit" : "Out of credits" }}
         </button>
       </div>
-      <div v-if="urlError" class="mt-2 text-sm text-red-600">
-        {{ urlError }}
+      <p v-if="showUrlError" class="mt-2 text-sm text-red-600">
+        That doesn't look like a Figma file link. Copy it from Figma's Share dialog.
+      </p>
+      <p v-else class="mt-2 text-sm text-gray-500">
+        Share the file as <strong class="font-medium text-gray-700">Anyone with the link → can view</strong>. You're only charged if the conversion succeeds.
+      </p>
+    </form>
+
+    <!-- Out of credits -->
+    <div v-if="credits <= 0 && !busy" class="panel flex flex-col gap-4 border-brand/40 bg-brand/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="font-semibold text-ink">You're out of credits</p>
+        <p class="text-sm text-gray-600">Top up to keep converting. Credits never expire.</p>
       </div>
-      <div class="mt-2 text-sm text-gray-500">
-        Make sure your Figma file is public or accessible with the configured token
-      </div>
+      <a href="/checkout" class="btn btn-primary shrink-0">Buy {{ packCredits }} credits</a>
     </div>
 
-    <!-- Progress Section -->
-    <div v-if="loading" class="bg-white border border-[#E3DFD3] rounded-md p-6">
-      <div class="mb-4">
-        <div class="flex justify-between font-mono text-xs text-gray-500 mb-2">
-          <span>{{ currentStep }}</span>
-          <span>{{ Math.round(progress) }}%</span>
-        </div>
-        <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
-          <div 
-            class="bg-[#FF5D01] h-full transition-all duration-500 ease-out"
-            :style="{ width: progress + '%' }"
-          ></div>
-        </div>
-      </div>
-      <div class="text-sm text-gray-600">
-        {{ progressMessage }}
-      </div>
-    </div>
-
-    <!-- Success/Error Messages -->
-    <div v-if="successMessage" class="bg-green-50 border border-green-200 rounded-md p-4">
-      <div class="flex items-center">
-        <svg class="w-5 h-5 text-green-600 mr-2" fill="currentColor" viewBox="0 0 20 20">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-        </svg>
-        <p class="text-green-700 font-medium">{{ successMessage }}</p>
-      </div>
-    </div>
-
-    <div v-if="error" class="bg-red-50 border border-red-200 rounded-md p-4">
-      <div class="flex items-start">
-        <svg class="w-5 h-5 text-red-600 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-        </svg>
-        <div>
-          <p class="text-red-700 font-medium">Error</p>
-          <p class="text-red-600 mt-1">{{ error }}</p>
-          <button 
-            v-if="canRetry"
-            @click="retryOperation"
-            class="mt-3 text-sm bg-red-100 hover:bg-red-200 text-red-700 py-1 px-3 rounded transition-colors"
+    <!-- Progress -->
+    <div v-if="busy" class="panel p-5 sm:p-6" aria-live="polite">
+      <ol class="space-y-3">
+        <li v-for="(label, i) in steps" :key="label" class="flex items-center gap-3 text-sm">
+          <span
+            class="flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[10px]"
+            :class="i < step ? 'border-brand bg-brand text-white' : i === step ? 'border-brand text-brand' : 'border-line text-gray-400'"
           >
-            Try Again
-          </button>
-        </div>
-      </div>
+            <template v-if="i < step">✓</template><template v-else>{{ i + 1 }}</template>
+          </span>
+          <span :class="i <= step ? 'text-ink' : 'text-gray-400'">{{ label }}</span>
+        </li>
+      </ol>
     </div>
 
-    <!-- Auto-refresh notification -->
-    <div v-if="showCountdown && (generateData || error)" class="bg-blue-50 border border-blue-200 rounded-md p-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center text-blue-700">
-          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          Page will refresh in <span class="font-semibold">{{ countdown }}</span> second{{ countdown !== 1 ? 's' : '' }}
+    <!-- Error -->
+    <div v-if="error" class="panel border-red-200 bg-red-50 p-5" role="alert">
+      <p class="font-semibold text-red-800">Conversion didn't go through</p>
+      <p class="mt-1 text-sm text-red-700">{{ error }}</p>
+      <p class="mt-2 font-mono text-xs text-red-600/80">No credit was used.</p>
+    </div>
+
+    <!-- Results -->
+    <div v-if="result" class="space-y-6">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p class="eyebrow mb-1">Result</p>
+          <h2 class="text-2xl font-black tracking-tight text-ink">{{ result.fileName }}</h2>
+          <p class="mt-1 text-sm text-gray-600">
+            {{ result.components.length }} component{{ result.components.length === 1 ? "" : "s" }} from
+            {{ result.totalFrames }} frame{{ result.totalFrames === 1 ? "" : "s" }}<span v-if="result.skippedFrames > 0"> · {{ result.skippedFrames }} empty frame{{ result.skippedFrames === 1 ? "" : "s" }} skipped</span>
+          </p>
         </div>
         <div class="flex gap-2">
-          <button 
-            @click="stopCountdown"
-            class="text-sm bg-blue-100 hover:bg-blue-200 text-blue-700 py-1 px-3 rounded transition-colors"
-          >
-            Cancel
-          </button>
-          <button 
-            @click="redirectNow"
-            class="text-sm bg-blue-500 hover:bg-blue-600 text-white py-1 px-3 rounded transition-colors"
-          >
-            Refresh Now
-          </button>
+          <button class="btn btn-outline" @click="reset">New conversion</button>
+          <button class="btn btn-dark" @click="downloadZip">Download .zip</button>
         </div>
       </div>
-    </div>
 
-    <!-- Generation Stats -->
-    <div v-if="generateData?.generationStats" class="bg-white border border-[#E3DFD3] rounded-md p-6">
-      <p class="font-mono text-xs tracking-widest uppercase text-gray-400 mb-4">Generation Summary</p>
-      <div class="grid grid-cols-2 md:grid-cols-4 divide-x divide-[#E3DFD3]">
-        <div class="text-center px-2">
-          <div class="text-2xl font-bold text-[#FF5D01]">{{ generateData.generationStats.totalFrames || 0 }}</div>
-          <div class="text-sm text-gray-600">Total Frames</div>
-        </div>
-        <div class="text-center px-2">
-          <div class="text-2xl font-bold text-green-600">{{ generateData.totalComponents || 0 }}</div>
-          <div class="text-sm text-gray-600">Components</div>
-        </div>
-        <div class="text-center px-2">
-          <div class="text-2xl font-bold text-gray-400">{{ generateData.generationStats.skippedFrames || 0 }}</div>
-          <div class="text-sm text-gray-600">Skipped</div>
-        </div>
-        <div class="text-center px-2">
-          <div class="text-2xl font-bold text-[#6C4DF6]">{{ getUniqueComponentTypes() }}</div>
-          <div class="text-sm text-gray-600">Types</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Figma Preview -->
-    <div v-if="generateData && figmaURL" class="bg-white border border-[#E3DFD3] rounded-md p-6">
-      <p class="font-mono text-[10px] tracking-widest uppercase text-[#6C4DF6] mb-4">Original Figma Design</p>
-      <iframe 
-        :src="`https://www.figma.com/embed?embed_host=astra&url=${encodeURIComponent(figmaURL)}`"
-        class="w-full h-[600px] rounded-md border border-[#E3DFD3]" 
-        allowfullscreen
-        loading="lazy"
-      ></iframe>
-    </div>
-
-    <!-- Complete Astro File -->
-    <div v-if="generateData?.indexFile" class="bg-white border border-[#E3DFD3] rounded-md p-6">
-      <div class="flex items-center justify-between mb-4">
-        <p class="font-mono text-[10px] tracking-widest uppercase text-[#FF5D01]">Complete index.astro File</p>
-        <button 
-          @click="copyToClipboard(generateData.indexFile, 'Complete Astro file')"
-          class="border border-gray-300 hover:border-gray-900 text-gray-700 hover:text-gray-900 py-2 px-4 rounded-md transition-colors text-sm font-medium"
-        >
-          Copy All
-        </button>
-      </div>
-      <p class="text-gray-600 mb-4">Ready-to-use Astro page with all your components:</p>
-      <div class="bg-gray-900 rounded-md p-4 max-h-96 overflow-auto">
-        <pre class="font-mono text-xs text-gray-100 whitespace-pre-wrap"><code>{{ generateData.indexFile }}</code></pre>
-      </div>
-    </div>
-
-    <!-- Component Downloads -->
-    <div v-if="generateData?.sections?.length" class="bg-white border border-[#E3DFD3] rounded-md p-6">
-      <div class="flex items-center justify-between mb-6">
-        <h3 class="text-xl font-black tracking-tight text-gray-900">Generated Components ({{ generateData.sections.length }})</h3>
-        <button 
-          @click="downloadAllComponents"
-          class="bg-gray-900 hover:bg-black text-white py-2 px-4 rounded-md transition-colors font-medium flex items-center"
-        >
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-          </svg>
-          Download All
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div 
-          v-for="section in generateData.sections" 
-          :key="section.id"
-          class="border border-[#E3DFD3] rounded-md overflow-hidden hover:border-gray-400 transition-colors"
-        >
-          <!-- Component Header -->
-          <div class="bg-[#FAFAF7] px-6 py-4 border-b border-[#E3DFD3]">
-            <div class="flex items-center justify-between">
-              <div>
-                <h4 class="text-lg font-semibold text-gray-900">{{ section.componentName }}.astro</h4>
-                <div class="flex items-center mt-1">
-                  <span 
-                    class="text-xs px-2 py-1 rounded-md font-medium"
-                    :class="getTypeClasses(section.componentType || section.type)"
-                  >
-                    {{ section.componentType || section.type }}
-                  </span>
-                  <span class="text-sm text-gray-500 ml-3">
-                    {{ section.texts?.length || 0 }} text{{ (section.texts?.length || 0) !== 1 ? 's' : '' }} 
-                    • {{ section.imageCount || 0 }} image{{ (section.imageCount || 0) !== 1 ? 's' : '' }}
-                  </span>
-                </div>
-              </div>
-              <button 
-                @click="copyComponent(section)"
-                class="bg-[#FF5D01] hover:bg-[#e05300] text-white py-2 px-3 rounded-md transition-colors text-sm font-medium"
+      <div class="panel grid overflow-hidden lg:grid-cols-[240px_1fr]">
+        <!-- File list -->
+        <nav class="border-b border-line bg-paper lg:border-r lg:border-b-0" aria-label="Generated files">
+          <p class="eyebrow px-4 pt-4 pb-2">Files</p>
+          <ul class="max-h-72 overflow-auto pb-2 lg:max-h-[560px]">
+            <li v-for="f in files" :key="f.path">
+              <button
+                class="flex w-full items-center justify-between gap-2 px-4 py-2 text-left font-mono text-xs transition-colors"
+                :class="f.path === activePath ? 'bg-white text-ink shadow-[inset_2px_0_0_var(--color-brand)]' : 'text-gray-600 hover:bg-white/60'"
+                @click="activePath = f.path"
               >
-                Copy
+                <span class="truncate">{{ f.label }}</span>
+                <span class="shrink-0 text-[10px] text-gray-400">{{ f.type }}</span>
               </button>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- Code viewer -->
+        <div class="min-w-0">
+          <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <p class="truncate font-mono text-xs text-gray-500">{{ activeFile?.path }}</p>
+            <div class="flex shrink-0 gap-2">
+              <button class="btn btn-sm btn-outline" @click="downloadOne(activeFile)">Download</button>
+              <button class="btn btn-sm btn-primary" @click="copy(activeFile)">{{ copied === activeFile?.path ? "Copied ✓" : "Copy" }}</button>
             </div>
           </div>
-
-          <!-- Component Content -->
-          <div class="p-6">
-            <!-- Extracted Content Preview -->
-            <div v-if="section.texts?.length" class="mb-4">
-              <p class="text-sm font-medium text-gray-700 mb-2">Extracted Text:</p>
-              <div class="flex flex-wrap gap-2">
-                <span 
-                  v-for="(text, index) in section.texts.slice(0, 5)" 
-                  :key="index" 
-                  class="inline-block bg-blue-50 text-blue-800 px-3 py-1 rounded-md text-xs font-medium"
-                >
-                  {{ text.length > 30 ? text.substring(0, 30) + '...' : text }}
-                </span>
-                <span v-if="section.texts.length > 5" class="text-xs text-gray-500 px-2 py-1">
-                  +{{ section.texts.length - 5 }} more
-                </span>
-              </div>
-            </div>
-
-            <!-- Component Code Preview -->
-            <div>
-              <p class="font-mono text-[10px] tracking-widest uppercase text-gray-400 mb-2">Generated Code</p>
-              <div class="bg-gray-900 text-gray-100 rounded-md p-4 font-mono text-xs max-h-64 overflow-auto">
-                <pre><code>{{ section.code }}</code></pre>
-              </div>
-            </div>
-          </div>
+          <pre class="max-h-[520px] overflow-auto bg-ink p-5 font-mono text-xs leading-relaxed text-gray-100"><code>{{ activeFile?.content }}</code></pre>
         </div>
       </div>
+
+      <details class="panel group">
+        <summary class="flex cursor-pointer list-none items-center justify-between p-5 text-sm font-semibold text-ink">
+          Compare with the original Figma design
+          <span class="font-mono text-gray-400 transition-transform group-open:rotate-45">+</span>
+        </summary>
+        <iframe
+          :src="`https://www.figma.com/embed?embed_host=figstro&url=${encodeURIComponent(result.figmaURL)}`"
+          class="h-[560px] w-full border-t border-line"
+          title="Figma design preview"
+          allowfullscreen
+          loading="lazy"
+        ></iframe>
+      </details>
     </div>
-  </section>
+  </div>
 </template>
 
 <script setup>
-import { ref, computed, onUnmounted } from "vue"
-import { updateCredits } from "@/lib/appwrite"
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { makeZip } from "@/lib/zip";
 
-const props = defineProps({ userID: String })
+const props = defineProps({
+  initialCredits: { type: Number, default: 0 },
+  packCredits: { type: Number, default: 20 },
+});
 
-// Reactive state
-const loading = ref(false)
-const error = ref(null)
-const successMessage = ref("")
-const generateData = ref(null)
-const progress = ref(0)
-const figmaURL = ref("")
-const urlError = ref("")
-const currentStep = ref("")
-const progressMessage = ref("")
-const canRetry = ref(false)
+const STORAGE_KEY = "figstro:last-result";
+const FIGMA_RE = /figma\.com\/(?:file|design|proto)\/[a-zA-Z0-9]+/;
+const steps = ["Opening your Figma file", "Reading frames", "Writing Astro components"];
 
-// Countdown state
-const countdown = ref(60)
-const showCountdown = ref(false)
-let countdownInterval = null
+const figmaURL = ref("");
+const credits = ref(props.initialCredits);
+const busy = ref(false);
+const step = ref(0);
+const error = ref("");
+const result = ref(null);
+const activePath = ref("");
+const copied = ref("");
+let stepTimer = null;
 
-// Progress steps
-const steps = [
-  { message: "Validating Figma URL...", progress: 5 },
-  { message: "Updating user credits...", progress: 15 },
-  { message: "Fetching Figma file data...", progress: 35 },
-  { message: "Processing design frames...", progress: 55 },
-  { message: "Generating Astro components...", progress: 75 },
-  { message: "Finalizing generation...", progress: 95 },
-  { message: "Complete!", progress: 100 }
-]
+const isValidURL = computed(() => FIGMA_RE.test(figmaURL.value));
+const showUrlError = computed(() => figmaURL.value.length > 10 && !isValidURL.value);
+const canSubmit = computed(() => isValidURL.value && credits.value > 0);
 
-// Computed properties
-const isValidURL = computed(() => {
-  if (!figmaURL.value) return false
-  return /figma\.com\/(?:file|design)\/[a-zA-Z0-9]+/.test(figmaURL.value)
-})
+const files = computed(() => {
+  if (!result.value) return [];
+  return [
+    { path: "src/pages/index.astro", label: "index.astro", type: "Page", content: result.value.indexFile },
+    ...result.value.components.map((c) => ({
+      path: `src/components/${c.fileName}`,
+      label: c.fileName,
+      type: c.type,
+      content: c.code,
+    })),
+  ];
+});
+const activeFile = computed(() => files.value.find((f) => f.path === activePath.value) ?? files.value[0]);
 
-// Methods
-const validateURL = () => {
-  urlError.value = ""
-  if (figmaURL.value && !isValidURL.value) {
-    urlError.value = "Please enter a valid Figma file URL (e.g., https://www.figma.com/file/...)"
-  }
+function setCredits(n) {
+  credits.value = n;
+  window.dispatchEvent(new CustomEvent("figstro:credits", { detail: n }));
 }
 
-const updateProgress = (step, additionalMessage = "") => {
-  currentStep.value = step.message
-  progress.value = step.progress
-  progressMessage.value = additionalMessage || step.message
-}
-
-const sendFigma = async () => {
-  if (!figmaURL.value.trim() || !isValidURL.value) {
-    error.value = "Please enter a valid Figma URL"
-    return
-  }
-
-  // Reset state
-  loading.value = true
-  error.value = null
-  successMessage.value = ""
-  generateData.value = null
-  progress.value = 0
-  canRetry.value = false
+async function convert() {
+  if (!canSubmit.value || busy.value) return;
+  busy.value = true;
+  error.value = "";
+  result.value = null;
+  step.value = 0;
+  stepTimer = setInterval(() => {
+    if (step.value < steps.length - 1) step.value++;
+  }, 1400);
 
   try {
-    // Step 1: Validate user
-    if (!props.userID) {
-      throw new Error("User not authenticated. Please log in and try again.")
-    }
-    
-    updateProgress(steps[0])
-    await sleep(300)
-
-    // Step 2: Update credits
-    updateProgress(steps[1])
-    await updateCredits(props.userID)
-    await sleep(500)
-
-    // Step 3: Convert Figma URL
-    updateProgress(steps[2], "Connecting to Figma API...")
-    const convertFormData = new FormData()
-    convertFormData.append('figmaURL', figmaURL.value)
-
-    const convertRes = await fetch("/api/convert", {
+    const res = await fetch("/api/convert", {
       method: "POST",
-      body: convertFormData
-    })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ figmaURL: figmaURL.value }),
+    });
+    const data = await res.json().catch(() => ({}));
 
-    if (!convertRes.ok) {
-      const errorData = await convertRes.json().catch(() => ({}))
-      throw new Error(errorData.message || `Failed to process Figma file (${convertRes.status})`)
+    if (res.status === 401) {
+      window.location.href = "/login?redirect_url=/converter";
+      return;
     }
-
-    const convertData = await convertRes.json()
-    if (!convertData.success) {
-      throw new Error(convertData.message || "Failed to process Figma file")
+    if (data.code === "no_credits") {
+      setCredits(0);
+      return;
     }
+    if (!res.ok || !data.success) throw new Error(data.message || `Request failed (${res.status})`);
 
-    updateProgress(steps[3], `Found ${convertData.totalFrames} frames, processing ${convertData.processedFrames?.length || 0}...`)
-    await sleep(800)
-
-    // Step 4: Generate components
-    updateProgress(steps[4], "Creating Astro components from design...")
-    const generateRes = await fetch("/api/generate", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        figmaURL: figmaURL.value,
-        fileKey: convertData.fileKey,
-        processedFrames: convertData.processedFrames,
-        totalFrames: convertData.totalFrames,
-        metadata: convertData.metadata,
-        timestamp: convertData.timestamp,
-        success: true
-      })
-    })
-
-    if (!generateRes.ok) {
-      const errorData = await generateRes.json().catch(() => ({}))
-      throw new Error(errorData.message || `Failed to generate components (${generateRes.status})`)
-    }
-
-    const generateResult = await generateRes.json()
-    if (!generateResult.success) {
-      throw new Error(generateResult.message || "Failed to generate components")
-    }
-
-    // Step 5: Finalize
-    updateProgress(steps[5])
-    await sleep(300)
-
-    updateProgress(steps[6])
-    generateData.value = generateResult
-    successMessage.value = `Successfully generated ${generateResult.totalComponents} components!`
-    
-    // Start countdown
-    startCountdown()
-    
-  } catch (err) {
-    console.error("Conversion error:", err)
-    error.value = err.message || "An unexpected error occurred"
-    canRetry.value = true
-    startCountdown()
-  } finally {
-    loading.value = false
-  }
-}
-
-const retryOperation = () => {
-  error.value = null
-  canRetry.value = false
-  sendFigma()
-}
-
-const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
-
-// Countdown functions
-const startCountdown = () => {
-  showCountdown.value = true
-  clearInterval(countdownInterval)
-  countdown.value = 60
-  
-  countdownInterval = setInterval(() => {
-    if (countdown.value > 0) {
-      countdown.value--
-    } else {
-      redirectNow()
-    }
-  }, 1000)
-}
-
-const stopCountdown = () => {
-  showCountdown.value = false
-  clearInterval(countdownInterval)
-}
-
-const redirectNow = () => {
-  clearInterval(countdownInterval)
-  showCountdown.value = false
-  
-  // Clear data and reset form
-  generateData.value = null
-  error.value = null
-  successMessage.value = ""
-  figmaURL.value = ""
-  progress.value = 0
-}
-
-// Helper functions
-const getColorForType = (type) => {
-  const colors = {
-    Navbar: "blue",
-    Hero: "purple", 
-    Banner: "purple",
-    Footer: "gray",
-    AboutUs: "green",
-    Newsletter: "yellow",
-    Blog: "indigo",
-    Article: "indigo",
-    Testimonial: "pink",
-    Gallery: "cyan",
-    CTA: "orange",
-    Card: "slate",
-    Button: "red",
-    Feature: "emerald",
-    Section: "stone"
-  }
-  return colors[type] || "gray"
-}
-
-const getTypeClasses = (type) => {
-  const color = getColorForType(type)
-  return `bg-${color}-100 text-${color}-800 border border-${color}-200`
-}
-
-const getUniqueComponentTypes = () => {
-  if (!generateData.value?.sections) return 0
-  return new Set(generateData.value.sections.map(s => s.componentType || s.type)).size
-}
-
-const copyToClipboard = async (text, itemName = "content") => {
-  try {
-    await navigator.clipboard.writeText(text)
-    successMessage.value = `${itemName} copied to clipboard!`
-    setTimeout(() => successMessage.value = "", 3000)
-  } catch (err) {
-    console.error("Copy failed:", err)
-    
-    // Fallback for older browsers
+    result.value = data;
+    activePath.value = "src/pages/index.astro";
+    setCredits(data.credits);
     try {
-      const textArea = document.createElement('textarea')
-      textArea.value = text
-      textArea.style.position = 'fixed'
-      textArea.style.opacity = '0'
-      document.body.appendChild(textArea)
-      textArea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textArea)
-      successMessage.value = `${itemName} copied to clipboard!`
-      setTimeout(() => successMessage.value = "", 3000)
-    } catch (fallbackErr) {
-      error.value = "Failed to copy to clipboard. Please select and copy manually."
-      setTimeout(() => error.value = null, 5000)
-    }
-  }
-}
-
-const copyComponent = async (section) => {
-  await copyToClipboard(section.code, `${section.componentName}.astro`)
-}
-
-const downloadAllComponents = () => {
-  if (!generateData.value?.sections?.length) return
-  
-  try {
-    // Create a ZIP-like structure using multiple downloads
-    const sections = generateData.value.sections
-    
-    // Download index.astro first
-    if (generateData.value.indexFile) {
-      downloadFile('index.astro', generateData.value.indexFile)
-    }
-    
-    // Download each component with a delay
-    sections.forEach((section, index) => {
-      setTimeout(() => {
-        downloadFile(`${section.componentName}.astro`, section.code)
-      }, index * 200) // Stagger downloads
-    })
-    
-    successMessage.value = `Downloading ${sections.length + 1} files...`
-    setTimeout(() => successMessage.value = "", 5000)
-    
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {}
   } catch (err) {
-    error.value = "Failed to download files. Please copy components manually."
-    setTimeout(() => error.value = null, 5000)
+    error.value = err.message || "Unexpected error. Please try again.";
+  } finally {
+    clearInterval(stepTimer);
+    busy.value = false;
   }
 }
 
-const downloadFile = (filename, content) => {
-  const blob = new Blob([content], { type: 'text/plain' })
-  const url = window.URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  
-  link.href = url
-  link.download = filename
-  link.style.display = 'none'
-  
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  
-  window.URL.revokeObjectURL(url)
+function reset() {
+  result.value = null;
+  error.value = "";
+  figmaURL.value = "";
+  sessionStorage.removeItem(STORAGE_KEY);
+  document.getElementById("figma-url")?.focus();
 }
 
-// Cleanup on component unmount
-onUnmounted(() => {
-  if (countdownInterval) {
-    clearInterval(countdownInterval)
+async function copy(file) {
+  if (!file) return;
+  try {
+    await navigator.clipboard.writeText(file.content);
+    copied.value = file.path;
+    setTimeout(() => copied.value === file.path && (copied.value = ""), 2000);
+  } catch {
+    error.value = "Couldn't access the clipboard. Select the code and copy it manually.";
   }
-})
+}
+
+function save(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadOne(file) {
+  if (file) save(new Blob([file.content], { type: "text/plain" }), file.label);
+}
+
+function downloadZip() {
+  const slug = (result.value?.fileName || "figstro").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "figstro";
+  save(makeZip(files.value.map((f) => ({ path: f.path, content: f.content }))), `${slug}-astro.zip`);
+}
+
+onMounted(() => {
+  // Keep the last result across reloads in this tab — the user already paid for it.
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
+    if (saved?.components) {
+      result.value = saved;
+      figmaURL.value = saved.figmaURL || "";
+      activePath.value = "src/pages/index.astro";
+    }
+  } catch {}
+});
+
+onUnmounted(() => clearInterval(stepTimer));
 </script>
-
-<style scoped>
-/* Custom scrollbar for code blocks */
-pre::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-pre::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: 3px;
-}
-
-pre::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 3px;
-}
-
-pre::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.5);
-}
-
-/* Smooth transitions */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Loading animation */
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: .5;
-  }
-}
-
-.animate-pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-</style>

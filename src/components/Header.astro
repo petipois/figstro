@@ -1,124 +1,118 @@
 ---
-import { loggedInLinks, navLinks, logo } from "../lib/consts.ts";
-const user = await Astro.locals.currentUser();
-let userEmail;
-import {
-  SignedIn,
-  SignedOut,
-  SignInButton,
-  SignOutButton,
-} from "@clerk/astro/components";
-import { getUserInfo } from "@/lib/appwrite";
-import ResetButton from "@/components/ResetButton.vue";
-let userCredits;
-if (user) {
-  const credits = await getUserInfo(user.id);
-  userCredits = credits?.credits;
-  userEmail = user.emailAddresses[0].emailAddress;
+import { SignedIn, SignedOut, SignOutButton } from "@clerk/astro/components";
+import Logo from "@/components/Logo.astro";
+import { loggedInLinks, navLinks } from "@/lib/consts";
+import { getOrCreateUserAccount } from "@/lib/appwrite";
 
+const user = await Astro.locals.currentUser();
+let credits: number | null = null;
+if (user) {
+  try {
+    const email = user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress;
+    credits = (await getOrCreateUserAccount(user.id, email)).credits;
+  } catch (err) {
+    console.error("Header: could not load credits", err);
+  }
 }
+const path = Astro.url.pathname;
+const linkClass = (href: string) => [
+  "block rounded-md px-3 py-2 text-sm font-medium transition-colors md:px-0 md:py-0",
+  href !== "/" && path.startsWith(href) ? "text-ink" : "text-gray-500 hover:text-ink",
+];
 ---
 
-<nav class="bg-[#FAFAF7] border-b border-[#E3DFD3]">
-  <div
-    class="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4"
-  >
-    <!-- Logo -->
-    <a href="/" class="flex items-center gap-3">
-      <span class="bg-gray-900 rounded-md p-1.5 flex items-center justify-center">
-        <img src={logo} alt="Figstro Logo" class="w-6" />
-      </span>
-      <span class="self-center text-xl font-black tracking-tight text-gray-900 whitespace-nowrap"
-        >Figstro</span
-      >
-    </a>
+<header class="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
+  <nav class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3">
+    <Logo />
 
-    <div
-      class="flex md:order-2 items-center gap-3"
-    >
+    <div class="flex items-center gap-2 md:order-2">
       <SignedIn>
         {
-          userCredits > 0 ? (
-            <span class="font-mono text-xs tracking-wide text-gray-500 border border-[#E3DFD3] rounded-md px-3 py-1.5">
-              credits <span class="font-bold text-gray-900">{userCredits}</span>
-            </span>
-          ) : (
-           <ResetButton userID={user?.id!} email={userEmail!} client:load />
+          credits !== null && (
+            <a
+              href="/checkout"
+              title="Your credits"
+              data-credits-pill
+              class:list={[
+                "rounded-md border px-3 py-2 font-mono text-xs transition-colors",
+                credits > 0
+                  ? "border-line text-gray-600 hover:border-ink"
+                  : "border-brand bg-brand/10 text-brand-dark hover:bg-brand/20",
+              ]}
+            >
+              {credits > 0 ? (
+                <>
+                  <span class="font-bold text-ink">{credits}</span> credit{credits === 1 ? "" : "s"}
+                </>
+              ) : (
+                "0 credits · Buy more"
+              )}
+            </a>
           )
         }
-        <SignOutButton class="border border-gray-300 hover:border-gray-900 p-2 px-3 text-sm text-gray-700 hover:text-gray-900 rounded-md transition-colors duration-200" />
+        <SignOutButton class="btn btn-sm btn-outline hidden sm:inline-flex" />
       </SignedIn>
-
       <SignedOut>
-        <SignInButton mode="modal" class="bg-gray-900 hover:bg-black p-2 px-4 text-sm text-white rounded-md transition-colors duration-200" />
+        <a href="/login" class="btn btn-sm hidden text-gray-600 hover:text-ink sm:inline-flex">Sign in</a>
+        <a href="/register" class="btn btn-sm btn-dark">Start free</a>
       </SignedOut>
 
-      <!-- Mobile menu button -->
       <button
-        data-collapse-toggle="navbar-cta"
         type="button"
-        class="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-500 rounded-md md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200"
-        aria-controls="navbar-cta"
+        id="nav-toggle"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-600 hover:bg-line/50 md:hidden"
+        aria-controls="nav-menu"
         aria-expanded="false"
       >
-        <span class="sr-only">Open main menu</span>
-        <svg
-          class="w-5 h-5"
-          aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 17 14"
-        >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M1 1h15M1 7h15M1 13h15"></path>
+        <span class="sr-only">Open menu</span>
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path>
         </svg>
       </button>
     </div>
 
-    <!-- Navigation links -->
-    <div
-      class="hidden md:flex md:w-auto md:order-1 items-center justify-between w-full"
-      id="navbar-cta"
-    >
-      <ul
-        class="flex flex-col md:flex-row md:gap-8 font-mono text-xs tracking-widest uppercase p-4 md:p-0 mt-4 md:mt-0 border md:border-0 rounded-md border-[#E3DFD3] bg-white md:bg-transparent"
-      >
-        <!-- Logged-in links -->
+    <div id="nav-menu" class="hidden w-full md:order-1 md:block md:w-auto">
+      <ul class="flex flex-col gap-1 border-t border-line pt-3 md:flex-row md:gap-8 md:border-0 md:pt-0">
         <SignedIn>
-          {
-            loggedInLinks.map((link) => (
-              <li>
-                <a
-                  href={link.link}
-                  class="block py-2 px-3 md:p-0 text-gray-600 hover:text-[#FF5D01] transition-colors duration-200"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))
-          }
+          {loggedInLinks.map((l) => <li><a href={l.link} class:list={linkClass(l.link)}>{l.label}</a></li>)}
+          <li class="sm:hidden"><SignOutButton class="block px-3 py-2 text-left text-sm font-medium text-gray-500" /></li>
         </SignedIn>
-
-        <!-- Logged-out links -->
         <SignedOut>
-          {
-            navLinks.map((link, index) => (
-              <li>
-                <a
-                  href={link.link}
-                  class="block py-2 px-3 md:p-0 text-gray-600 hover:text-[#FF5D01] transition-colors duration-200"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))
-          }
+          {navLinks.map((l) => <li><a href={l.link} class:list={linkClass(l.link)}>{l.label}</a></li>)}
+          <li class="sm:hidden"><a href="/login" class:list={linkClass("/login")}>Sign in</a></li>
         </SignedOut>
       </ul>
     </div>
-  </div>
-</nav>
+  </nav>
+</header>
+
+<script>
+  // The converter announces balance changes so the pill stays in sync without a reload.
+  window.addEventListener("figstro:credits", (e) => {
+    const credits = (e as CustomEvent<number>).detail;
+    const pill = document.querySelector<HTMLAnchorElement>("[data-credits-pill]");
+    if (!pill || typeof credits !== "number") return;
+    pill.innerHTML =
+      credits > 0
+        ? `<span class="font-bold text-ink">${credits}</span> credit${credits === 1 ? "" : "s"}`
+        : "0 credits · Buy more";
+    pill.classList.toggle("border-brand", credits <= 0);
+    pill.classList.toggle("bg-brand/10", credits <= 0);
+    pill.classList.toggle("text-brand-dark", credits <= 0);
+    pill.classList.toggle("border-line", credits > 0);
+    pill.classList.toggle("text-gray-600", credits > 0);
+  });
+
+  const toggle = document.getElementById("nav-toggle");
+  const menu = document.getElementById("nav-menu");
+  toggle?.addEventListener("click", () => {
+    const open = menu?.classList.toggle("hidden") === false;
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+  menu?.querySelectorAll("a").forEach((a) =>
+    a.addEventListener("click", () => {
+      menu.classList.add("hidden");
+      toggle?.setAttribute("aria-expanded", "false");
+    })
+  );
+</script>

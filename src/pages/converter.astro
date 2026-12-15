@@ -1,108 +1,24 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import Figstro from "@/components/Figstro.vue";
-import ResetButton from "@/components/ResetButton.vue";
-import BracketFrame from "@/components/BracketFrame.astro";
-import { addEmail, isEmailInDB, getOrCreateUserAccount } from "@/lib/appwrite";
-import { paidCredits } from "@/lib/consts";
+import { getOrCreateUserAccount } from "@/lib/appwrite";
+import { packCredits } from "@/lib/consts";
 
 const user = await Astro.locals.currentUser();
-let userCredits;
-let userEmail;
+if (!user) return Astro.redirect("/login?redirect_url=/converter");
 
-if (user) {
-  userEmail = user.emailAddresses[0].emailAddress;
-
-  const account = await getOrCreateUserAccount(user.id, userEmail);
-  userCredits = account.credits;
-
-  // covers users created before email was tracked
-  const hasEmail = await isEmailInDB(user.id);
-  if (!hasEmail) {
-    await addEmail(user.id, userEmail);
-  }
-}
+const email = user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress;
+const account = await getOrCreateUserAccount(user.id, email);
 ---
 
-<Layout>
-  <section
-    class="relative flex flex-col py-26 items-center justify-center min-h-screen px-6 text-center bg-[#FAFAF7] overflow-hidden"
-  >
-    <div
-      class="pointer-events-none absolute inset-0 [background-image:linear-gradient(#E3DFD3_1px,transparent_1px),linear-gradient(90deg,#E3DFD3_1px,transparent_1px)] [background-size:40px_40px] opacity-40"
-    >
-    </div>
-
-    <div class="relative z-10 w-full flex flex-col items-center">
-      <p class="font-mono text-xs tracking-[0.25em] uppercase text-gray-500 mb-4">
-        Converter
-      </p>
-      <h1
-        class="text-5xl md:text-6xl font-black mb-4 text-gray-900 tracking-tight"
-      >
-        Figma to Astro
-      </h1>
-      <h2 class="text-gray-600 mb-8">Test your own Figma designs</h2>
-
-      {userCredits > 0 ? (
-        <>
-          <p class="text-gray-600 mb-8 max-w-xl text-center">
-            Paste a Figma file URL below and generate ready-to-use Astro
-            components. You have 60 seconds to copy the generated components.
-          </p>
-
-          <!-- Figma generator component -->
-          <Figstro userID={user?.id} client:load />
-        </>
-      ) : (
-        <div class="max-w-2xl mx-auto w-full">
-          <!-- No Credits Card -->
-          <BracketFrame accent="orange" class="bg-white text-left">
-            <p class="font-mono text-[10px] tracking-widest uppercase text-[#FF5D01] mb-6">
-              Balance
-            </p>
-
-            <div class="flex items-center justify-between mb-8 border-b border-[#E3DFD3] pb-6">
-              <div>
-                <h2 class="text-2xl font-bold text-gray-900 mb-1">Out of credits</h2>
-                <p class="text-gray-600">
-                  Reset your credits to keep generating Astro components.
-                </p>
-              </div>
-              <span class="font-mono text-4xl font-bold text-gray-900 shrink-0 pl-6">
-                0
-              </span>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
-              <ResetButton userID={user?.id} email={userEmail} client:load />
-            </div>
-
-            <!-- Benefits section -->
-            <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E3DFD3] border-t border-[#E3DFD3] pt-6">
-              <div class="md:pr-6 pb-6 md:pb-0">
-                <p class="font-mono text-[10px] tracking-widest uppercase text-gray-400 mb-2">
-                  Reset
-                </p>
-                <h3 class="font-semibold text-gray-900 mb-1">{paidCredits} Fresh credits</h3>
-                <p class="text-sm text-gray-600">
-                  Get a fresh set of credits to keep experimenting with the demo.
-                </p>
-              </div>
-
-              <div class="md:pl-6 pt-6 md:pt-0">
-                <p class="font-mono text-[10px] tracking-widest uppercase text-gray-400 mb-2">
-                  Coming soon
-                </p>
-                <h3 class="font-semibold text-gray-900 mb-1">Pro access</h3>
-                <p class="text-sm text-gray-600">
-                  Unlimited generations, priority support, and advanced features.
-                </p>
-              </div>
-            </div>
-          </BracketFrame>
-        </div>
-      )}
+<Layout title="Converter — Figstro" noindex>
+  <section class="relative min-h-[calc(100vh-64px)] px-5 py-14">
+    <div class="grid-paper pointer-events-none absolute inset-0 opacity-30 [mask-image:linear-gradient(to_bottom,black,transparent_60%)]"></div>
+    <div class="relative mx-auto max-w-5xl">
+      <p class="eyebrow mb-3">Converter</p>
+      <h1 class="mb-2 text-4xl font-black tracking-tight text-ink md:text-5xl">Convert a Figma file</h1>
+      <p class="mb-10 text-gray-600">Each top-level frame becomes an Astro component.</p>
+      <Figstro initialCredits={account.credits} packCredits={packCredits} client:load />
     </div>
   </section>
 </Layout>

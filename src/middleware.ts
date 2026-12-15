@@ -1,26 +1,11 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/astro/server'
-// Only protect specific routes, exclude API routes
-const isProtectedRoute = createRouteMatcher([
-   '/converter(.*)',
-    '/profile(.*)',
-])
+import { clerkMiddleware, createRouteMatcher } from "@clerk/astro/server";
 
-// Allow API routes and public routes
-const isPublicRoute = createRouteMatcher([
-  '/api(.*)', // Allow all API routes
-  '/', 
-])
+// Pages that need a signed-in user. API routes check auth themselves.
+const isProtectedRoute = createRouteMatcher(["/converter(.*)", "/checkout(.*)", "/profile(.*)"]);
 
 export const onRequest = clerkMiddleware((auth, context) => {
-  const { redirectToSignIn, userId } = auth()
-  
-  // Skip authentication for public routes (including API routes)
-  if (isPublicRoute(context.request)) {
-    return
-  }
-  
-  // Require authentication for protected routes
+  const { userId, redirectToSignIn } = auth();
   if (!userId && isProtectedRoute(context.request)) {
-    return redirectToSignIn()
+    return redirectToSignIn();
   }
-})
+});

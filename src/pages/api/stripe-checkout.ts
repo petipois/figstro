@@ -1,39 +1,37 @@
 import type { APIRoute } from "astro";
-import Stripe from "stripe";
+import { PRICE_ID, siteOrigin, stripe } from "@/lib/stripe";
+import { packCredits } from "@/lib/consts";
 
-const stripe = new Stripe(import.meta.env.STRIPE_SECRET_KEY!, { apiVersion: "2025-08-27.basil" });
-const PRICE_ID = import.meta.env.STRIPE_PRICE_ID;
-const SITE_URL = import.meta.env.SITE_URL;
+/**
+ * Starts a Stripe Checkout for the signed-in user and redirects to it.
+ * Works as a plain form POST (no JS needed). The user comes from the Clerk
+ * session, never from the request body, so nobody can buy credits onto
+ * someone else's account by mistake or on purpose.
+ */
+export const POST: APIRoute = async ({ request, locals, redirect }) => {
+  const { userId } = locals.auth();
+  if (!userId) return redirect("/login?redirect_url=/checkout", 303);
 
-export const POST: APIRoute = async ({ request }) => {
+  const origin = siteOrigin(request);
   try {
-    const { userID, email } = await request.json();
-    if (!userID) return new Response(JSON.stringify({ error: "Missing userID" }), { status: 400 });
-
+    const user = await locals.currentUser();
+    const email = user?.primaryEmailAddress?.emailAddress ?? user?.emailAddresses?.[0]?.emailAddress;
 
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price: PRICE_ID,
-          quantity: 1,
-        },
-      ],
       mode: "payment",
+      line_items: [{ price: PRICE_ID, quantity: 1 }],
+      client_reference_id: userId,
       customer_email: email,
-      success_url: `${SITE_URL}/converter?success=true`,
-      cancel_url: `${SITE_URL}/`,
-      metadata: { userID },
+      metadata: { userID: userId, credits: String(packCredits) },
+      payment_intent_data: { metadata: { userID: userId, credits: String(packCredits) } },
+      success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/checkout?canceled=1`,
     });
 
-    if (!session.url) {
-      console.error("No session URL returned from Stripe:", session);
-      return new Response(JSON.stringify({ error: "No Checkout URL returned" }), { status: 500 });
-    }
-
-    return new Response(JSON.stringify({ url: session.url }), { headers: { "Content-Type": "application/json" } });
+    if (!session.url) throw new Error("Stripe returned no Checkout URL");
+    return redirect(session.url, 303);
   } catch (err) {
     console.error("Stripe Checkout session creation failed:", err);
-    return new Response(JSON.stringify({ error: "Checkout session creation failed", details: (err as Error).message }), { status: 500 });
+    return redirect("/checkout?error=1", 303);
   }
 };
