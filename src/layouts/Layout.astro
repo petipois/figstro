@@ -1,87 +1,77 @@
 ---
 import "@/styles/starwind.css";
-const siteTitle = "Figma to Astro";
-const siteDescription ="Figstro is a tool to convert Figma designs into basic Astro components";
-const siteKeywords ="Figstro, Figstro Tool, Figma, Astro, Figma to Astro, Figma components, Astro components, web development, design to code, astro js, astro for beginners, prototype with astro";
-const siteUrl="https://figstro.petipois.com"
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
+import { siteUrl } from "@/lib/consts";
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const {
+  title = "Figstro — Convert Figma designs to Astro components",
+  description = "Paste a Figma link and get clean, editable Astro components with Tailwind classes in seconds.",
+  noindex = false,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, siteUrl).href;
+const ogImage = `${siteUrl}/images/og-image.png`;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Figstro",
+  url: siteUrl,
+  description,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Web",
+};
 ---
 
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>{siteTitle}</title>
-		<meta name="description" content={siteDescription} />
-		<meta name="keywords" content={siteKeywords} />
-		<link rel="icon" type="image/svg+xml" href="../favicon.png" />
-		<link rel="canonical" href={siteUrl} />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&family=Raleway:ital,wght@0,100..900;1,100..900&display=swap"
-			rel="stylesheet"
-		/>
-		<!-- Open Graph / Facebook -->
-		<meta property="og:type" content="website" />
-		<meta property="og:title" content={siteTitle} />
-		<meta property="og:description" content={siteDescription} />
-		<meta
-			property="og:url"
-			content={siteUrl}
-		/>
-		<meta
-			property="og:image"
-			content=`${siteUrl}/images/og-image.png`
-		/>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
 
-		<!-- Twitter -->
-		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content={siteTitle} />
-		<meta name="twitter:description" content={siteDescription} />
-		<meta
-			name="twitter:image"
-			content=`${siteUrl}/images/og-image.png`
-		/>
-		<link
-			rel="apple-touch-icon"
-			sizes="180x180"
-			href="../apple-touch-icon.png"
-		/>
-		<link
-			rel="icon"
-			type="image/png"
-			sizes="32x32"
-			href="../favicon-32x32.png"
-		/>
-		<link
-			rel="icon"
-			type="image/png"
-			sizes="16x16"
-			href="../favicon-16x16.png"
-		/>
-		<link rel="manifest" href="../site.webmanifest" />
-		<!-- Structured Data -->
-		<script type="application/ld+json" is:inline>
-			{
-				"@context": "https://schema.org",
-				"@type": "WebSite",
-				"name": {siteTitle},
-				"url": {siteUrl},
-				"description": {siteDescription}
-			}
-		</script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#fafaf7" />
 
-		<meta name="generator" content={Astro.generator} />
-	</head>
-	<body class="flex flex-col min-h-screen">
-		<Header />
-		<main class="flex-1">
-			<slot />
-		</main>
-		<Footer />
-		<script is:inline src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
-	</body>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Figstro" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <Header />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
 </html>

@@ -4,6 +4,17 @@
 @variant dark (&:where(.dark, .dark *));
 
 @theme {
+	/* Figstro brand tokens */
+	--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	--color-paper: #fafaf7;
+	--color-line: #e3dfd3;
+	--color-line-strong: #b9b4a3;
+	--color-ink: #111111;
+	--color-brand: #ff5d01;
+	--color-brand-dark: #e05300;
+	--color-figma: #6c4df6;
+
 	--animate-accordion-down: accordion-down 0.2s ease-out;
 	--animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -88,7 +99,7 @@
 		--error-foreground: var(--color-zinc-50);
 		--border: var(--color-zinc-200);
 		--input: var(--color-zinc-200);
-		--outline: var(--color-blue-600);
+		--outline: #ff5d01;
 		--radius: 0.5rem;
 	}
 
@@ -128,7 +139,11 @@
 		@apply outline-outline;
 	}
 	html {
-		@apply bg-background text-foreground scheme-light dark:scheme-dark;
+		@apply bg-paper text-ink scheme-light antialiased;
+		scroll-behavior: smooth;
+	}
+	body {
+		@apply font-sans;
 	}
 	button {
 		@apply cursor-pointer;
@@ -142,5 +157,40 @@
 			--tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
 		transition-timing-function: var(--default-transition-timing-function);
 		transition-duration: var(--default-transition-duration);
+	}
+}
+
+@layer components {
+	.eyebrow {
+		@apply font-mono text-[11px] tracking-[0.2em] uppercase text-gray-500;
+	}
+	.grid-paper {
+		background-image: linear-gradient(var(--color-line) 1px, transparent 1px),
+			linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
+		background-size: 40px 40px;
+	}
+	.btn {
+		@apply inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50;
+	}
+	.btn-lg {
+		@apply px-7 py-4 text-base;
+	}
+	.btn-sm {
+		@apply px-3 py-2 text-xs;
+	}
+	.btn-primary {
+		@apply bg-brand text-white hover:bg-brand-dark;
+	}
+	.btn-dark {
+		@apply bg-ink text-white hover:bg-black;
+	}
+	.btn-outline {
+		@apply border border-line-strong bg-white text-ink hover:border-ink;
+	}
+	.btn-outline-dark {
+		@apply border border-gray-700 text-white hover:border-white;
+	}
+	.panel {
+		@apply rounded-lg border border-line bg-white;
 	}
 }

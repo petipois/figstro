@@ -1,26 +1,4 @@
-import type { APIRoute } from "astro";
-
-const SITE_ORIGIN = "https://figstro.netlify.app";
-
-const corsHeaders = (contentType = "application/json") => ({
-  "Access-Control-Allow-Origin": SITE_ORIGIN,
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  "Access-Control-Allow-Credentials": "true",
-  "Access-Control-Max-Age": "86400",
-  Vary: "Origin",
-  "Content-Type": contentType,
-});
-
-export const OPTIONS: APIRoute = async () => 
-  new Response(null, { status: 204, headers: corsHeaders() });
-
-let componentCounters: Record<string, number> = {};
-
-const getUniqueName = (base: string) => {
-  componentCounters[base] = (componentCounters[base] || 0) + 1;
-  return componentCounters[base] > 1 ? `${base}${componentCounters[base]}` : base;
-};
+// Turns frame descriptions from ./figma into Astro component source.
 
 const generateTailwindSpacing = (spacing: any) => {
   const classes: string[] = [];
@@ -33,21 +11,38 @@ const generateTailwindSpacing = (spacing: any) => {
   return classes.join(" ");
 };
 
-const sanitizeText = (text: string) => {
-  return text.replace(/['"]/g, '&quot;').replace(/\n/g, ' ').trim();
+// Escapes text for use inside a double-quoted JS string in the frontmatter.
+const sanitizeText = (text: string) =>
+  String(text)
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/[\r\n]+/g, " ")
+    .replace(/`/g, "'")
+    .trim();
+
+// Relative luminance check: true when white text reads better than black.
+const isDark = (color?: string | null): boolean => {
+  if (!color) return false;
+  let r = 255, g = 255, b = 255;
+  const hex = color.match(/^#([0-9a-f]{6})$/i);
+  const rgb = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+  if (hex) {
+    const n = parseInt(hex[1], 16);
+    r = n >> 16; g = (n >> 8) & 255; b = n & 255;
+  } else if (rgb) {
+    [r, g, b] = [rgb[1], rgb[2], rgb[3]].map(Number);
+  }
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 140;
 };
 
-const generateAstroCode = (type: string, name: string, texts: string[], color?: string, spacing?: any, dimensions?: any) => {
+const generateAstroCode = (type: string, name: string, texts: string[], color?: string | null, spacing?: any, dimensions?: any) => {
   const title = texts[0] ? sanitizeText(texts[0]) : name;
-  const description = texts.slice(1).join(" ").trim() || `This is a ${type.toLowerCase()} section.`;
+  const description = sanitizeText(texts.slice(1).join(" ")) || `This is a ${type.toLowerCase()} section.`;
   const paddingClasses = generateTailwindSpacing(spacing);
   const bgStyle = color ? `style="background-color: ${color};"` : "";
   
   // Determine if content should be light text on dark background
-  const isDarkBackground = color && (
-    color.includes('#') && parseInt(color.slice(1), 16) < 0x808080 ||
-    color.includes('rgb') && color.match(/\d+/g)?.some(val => parseInt(val) < 128)
-  );
+  const isDarkBackground = isDark(color);
   const textColorClass = isDarkBackground ? "text-white" : "text-gray-900";
 
   switch (type) {
@@ -165,7 +160,7 @@ const {
     case "CTA":
       const buttonText = texts[0] ? sanitizeText(texts[0]) : "Click Me";
       const buttonSize = dimensions?.width > 200 ? "large" : dimensions?.width < 100 ? "small" : "medium";
-      const sizeClasses = {
+      const sizeClasses: Record<string, string> = {
         small: "px-4 py-2 text-sm",
         medium: "px-6 py-3",
         large: "px-8 py-4 text-lg"
@@ -357,7 +352,7 @@ const {
 
     case "AboutUs":
       const aboutTitle = texts[0] ? sanitizeText(texts[0]) : "About Us";
-      const aboutDesc = texts.slice(1).join(" ") || "We are a passionate team dedicated to creating amazing experiences.";
+      const aboutDesc = sanitizeText(texts.slice(1).join(" ")) || "We are a passionate team dedicated to creating amazing experiences.";
       return `---
 interface Props {
   title?: string;
@@ -426,7 +421,7 @@ const {
 
     case "Card":
       const cardTitle = texts[0] ? sanitizeText(texts[0]) : "Card Title";
-      const cardContent = texts.slice(1).join(" ") || "Card content goes here.";
+      const cardContent = sanitizeText(texts.slice(1).join(" ")) || "Card content goes here.";
       return `---
 interface Props {
   title?: string;
@@ -482,86 +477,46 @@ const {
   }
 };
 
-// POST handler
-export const POST: APIRoute = async ({ request }) => {
-  const headers = corsHeaders();
+export interface GeneratedComponent {
+  id: string;
+  name: string;
+  fileName: string;
+  type: string;
+  code: string;
+  texts: string[];
+  imageCount: number;
+}
 
-  try {
-    // Reset counters for each generation
-    componentCounters = {};
+/** Build one component per frame plus an index page that imports them all. */
+export function generateSite(frames: any[], meta: { fileName: string; figmaURL: string }) {
+  const counters: Record<string, number> = {};
+  const components: GeneratedComponent[] = [];
 
-    const body = await request.json();
-    const { processedFrames, metadata, figmaURL, fileKey } = body;
-
-    if (!processedFrames || !Array.isArray(processedFrames)) {
-      return new Response(JSON.stringify({ 
-        success: false, 
-        message: "No processedFrames provided or invalid format" 
-      }), { status: 400, headers });
+  for (const frame of frames) {
+    const type = frame.type || "Section";
+    counters[type] = (counters[type] || 0) + 1;
+    const name = counters[type] > 1 ? `${type}${counters[type]}` : type;
+    try {
+      components.push({
+        id: frame.id,
+        name,
+        fileName: `${name}.astro`,
+        type,
+        code: generateAstroCode(type, name, frame.texts || [], frame.color, frame.spacing, frame.dimensions),
+        texts: frame.texts || [],
+        imageCount: frame.imageCount || 0,
+      });
+    } catch (err) {
+      console.warn(`Failed to generate component for frame ${frame.id}:`, err);
     }
+  }
 
-    if (processedFrames.length === 0) {
-      return new Response(JSON.stringify({ 
-        success: false, 
-        message: "No frames found to process. Please check your Figma file." 
-      }), { status: 400, headers });
-    }
+  const imports = components.map((c) => `import ${c.name} from "../components/${c.fileName}";`).join("\n");
+  const tags = components.map((c) => `    <${c.name} />`).join("\n");
+  const title = meta.fileName.replace(/[<>]/g, "");
 
-    const sections: any[] = [];
-    const typeCount = new Map<string, number>();
-
-    for (const frame of processedFrames) {
-      try {
-        const { type, componentType, texts, name, color, spacing, dimensions } = frame;
-        const finalType = type || componentType || "Section";
-        
-        // Track component types
-        typeCount.set(finalType, (typeCount.get(finalType) || 0) + 1);
-        
-        const uniqueName = getUniqueName(finalType);
-        const code = generateAstroCode(
-          finalType, 
-          uniqueName, 
-          texts || [], 
-          color, 
-          spacing,
-          dimensions
-        );
-
-        sections.push({ 
-          ...frame, 
-          componentName: uniqueName,
-          componentType: finalType,
-          code,
-          fileName: `${uniqueName}.astro`,
-          props: extractPropsFromCode(code)
-        });
-      } catch (err) {
-        console.warn(`Failed to generate component for frame ${frame.id}:`, err);
-        // Continue with other frames instead of failing completely
-      }
-    }
-
-    if (sections.length === 0) {
-      return new Response(JSON.stringify({ 
-        success: false, 
-        message: "Failed to generate any components from the provided frames." 
-      }), { status: 400, headers });
-    }
-
-    // Generate imports and main page
-    const imports = sections.map(s => 
-      `import ${s.componentName} from './components/${s.componentName}.astro';`
-    ).join("\n");
-
-    const componentTags = sections.map(s => `  <${s.componentName} />`).join("\n");
-    
-    const pageTitle = metadata?.fileName || 'Generated from Figma';
-    const indexFile = `---
-// Generated from Figma design: ${figmaURL || 'Unknown'}
-// File: ${metadata?.fileName || 'Unknown'}
-// Generated on: ${new Date().toISOString()}
-
+  const indexFile = `---
+// Generated by Figstro from ${meta.figmaURL}
 ${imports}
 ---
 
@@ -569,87 +524,15 @@ ${imports}
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${pageTitle}</title>
-    <meta name="description" content="Generated from Figma design using Figstro" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              'sans': ['Inter', 'system-ui', 'sans-serif'],
-            }
-          }
-        }
-      }
-    </script>
+    <title>${title}</title>
+    <!-- Tailwind Play CDN for a quick preview. For production, install Tailwind: npx astro add tailwind -->
+    <script is:inline src="https://cdn.tailwindcss.com"></script>
   </head>
-  <body class="bg-gray-50 min-h-screen font-sans antialiased">
-${componentTags}
+  <body class="min-h-screen bg-gray-50 font-sans antialiased">
+${tags}
   </body>
-</html>`;
+</html>
+`;
 
-    // Generate component files for download
-    const componentFiles = sections.map(section => ({
-      name: section.fileName,
-      content: section.code,
-      type: section.componentType
-    }));
-
-    const generationStats = {
-      totalFrames: processedFrames.length,
-      generatedComponents: sections.length,
-      skippedFrames: processedFrames.length - sections.length,
-      componentTypes: Object.fromEntries(typeCount),
-      processingTime: new Date().toISOString()
-    };
-
-    const response = {
-      success: true,
-      totalComponents: sections.length,
-      sections,
-      indexFile,
-      componentFiles,
-      generationStats,
-      metadata: {
-        ...metadata,
-        generatedAt: new Date().toISOString(),
-        figmaURL,
-        fileKey
-      }
-    };
-
-    return new Response(JSON.stringify(response), { status: 200, headers });
-
-  } catch (err: any) {
-    console.error("Generate API error:", err);
-    
-    return new Response(JSON.stringify({ 
-      success: false, 
-      message: err.message || "An unexpected error occurred during generation",
-      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
-      timestamp: new Date().toISOString() 
-    }), { status: 500, headers });
-  }
-};
-
-// Helper function to extract props from generated code
-const extractPropsFromCode = (code: string) => {
-  const propsMatch = code.match(/interface Props \{([\s\S]*?)\}/);
-  if (!propsMatch) return [];
-  
-  const propsContent = propsMatch[1];
-  const propLines = propsContent.split('\n').filter(line => line.trim());
-  
-  return propLines.map(line => {
-    const match = line.trim().match(/(\w+)\??: (.+);/);
-    if (match) {
-      return {
-        name: match[1],
-        type: match[2],
-        optional: line.includes('?')
-      };
-    }
-    return null;
-  }).filter(Boolean);
-};
+  return { components, indexFile };
+}

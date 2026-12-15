@@ -1,46 +1,40 @@
 import type { APIRoute } from "astro";
-import Stripe from "stripe";
-import { resetCredits } from "@/lib/appwrite";
+import type Stripe from "stripe";
+import { fulfillCheckout, stripe } from "@/lib/stripe";
 
-const stripe = new Stripe(import.meta.env.STRIPE_SECRET_KEY!, { apiVersion: "2025-08-27.basil" });
 const WEBHOOK_SECRET = import.meta.env.STRIPE_WEBHOOK_SECRET!;
 
+/**
+ * Stripe → Figstro. Listens for checkout.session.completed and
+ * checkout.session.async_payment_succeeded. Fulfilment is idempotent, so
+ * Stripe retries and the success page can both call it safely.
+ */
 export const POST: APIRoute = async ({ request }) => {
-  const payload = await request.text();
   const sig = request.headers.get("stripe-signature");
-
-  if (!sig) {
-    console.error("Missing Stripe signature header");
-    return new Response("Missing signature", { status: 400 });
-  }
+  if (!sig) return new Response("Missing signature", { status: 400 });
 
   let event: Stripe.Event;
-
   try {
-    // ⚡ Production: verify signature
-    event = stripe.webhooks.constructEvent(payload, sig, WEBHOOK_SECRET);
+    event = await stripe.webhooks.constructEventAsync(await request.text(), sig, WEBHOOK_SECRET);
   } catch (err) {
     console.error("Webhook signature verification failed:", err);
-    return new Response("Webhook Error", { status: 400 });
+    return new Response("Invalid signature", { status: 400 });
   }
 
-  console.log("Webhook received:", event.type);
-
-  if (event.type === "checkout.session.completed") {
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const userID = session.metadata?.userID;
-
-    if (!userID) {
-      console.warn("No userID found in session metadata");
-    } else {
-      try {
-        await resetCredits(userID); // Appwrite function to reset credits
-        console.log(`Credits reset for user: ${userID}`);
-      } catch (err) {
-        console.error(`Failed to reset credits for user ${userID}:`, err);
-      }
+    try {
+      const result = await fulfillCheckout(session.id);
+      console.log(`Checkout ${session.id}: ${result.status}`);
+    } catch (err) {
+      console.error(`Fulfilment failed for ${session.id}:`, err);
+      // Non-2xx makes Stripe retry later.
+      return new Response("Fulfilment failed", { status: 500 });
     }
   }
 
-  return new Response(JSON.stringify({ received: true }), { status: 200 });
+  return new Response(JSON.stringify({ received: true }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
 };

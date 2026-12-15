@@ -1,0 +1,14 @@
+---
+import { logo } from "@/lib/consts";
+interface Props {
+  dark?: boolean;
+}
+const { dark = false } = Astro.props;
+---
+
+<a href="/" class="flex items-center gap-2.5" aria-label="Figstro home">
+  <span class:list={["flex items-center justify-center rounded-md p-1.5", dark ? "bg-white" : "bg-ink"]}>
+    <img src={logo} alt="" class="w-5" width="20" height="20" />
+  </span>
+  <span class:list={["text-lg font-black tracking-tight", dark ? "text-white" : "text-ink"]}>Figstro</span>
+</a>

@@ -1,66 +1,41 @@
-export const navLinks = [
-    {
-        label: "Home",
-        link: "/",
-    },
-    {
-        label: "How It Works",
-        link: "/#how-it-works",
-    },
-    {
-        label: "Features",
-        link: "/#features",
-    },
-     {
-        label: "Pricing",
-        link: "/#pricing",
-    },
-    {
-        label: "Register",
-        link: "/register",
-    },
-      {
-        label: "Convert",
-        link: "/converter",
-    },
+export const siteUrl = "https://figstro.petipois.com";
+export const logo = "/images/logo.png";
 
+/** Credits every new account starts with. */
+export const defaultCredits = 1;
+/** Credits added by one purchase of the credit pack. */
+export const packCredits = 20;
+/** Shown if the live Stripe price can't be fetched. */
+export const fallbackPackPrice = "$9.99";
+
+export const navLinks = [
+  { label: "How it works", link: "/#how-it-works" },
+  { label: "Pricing", link: "/#pricing" },
 ];
+
 export const loggedInLinks = [
-    {
-        label: "Home",
-        link: "/",
-    },
-    {
-        label: "Convert",
-        link: "/converter",
-    },
-      {
-        label: "Buy Credits",
-        link: "/checkout",
-    },
-      {
-        label: "Profile",
-        link: "/profile",
-    },
+  { label: "Convert", link: "/converter" },
+  { label: "Credits", link: "/checkout" },
+  { label: "Account", link: "/profile" },
 ];
-export const logo = "../images/logo.png";
 
 export const howItWorksSteps = [
   {
     number: 1,
-    title: "Paste Your URL",
-    content: "Copy your Figma design link and paste it into our intelligent converter. We'll automatically detect your frames and components."
+    title: "Paste your Figma URL",
+    content:
+      "Share your file as “Anyone with the link can view”, then paste the link. No plugin, no export.",
   },
   {
     number: 2,
-    title: "Preview Your File",
-    content: "See a live, interactive preview of your Figma file."
+    title: "We read your frames",
+    content:
+      "Figstro walks your top-level frames, pulls out text, colours and spacing, and works out what each one is: hero, navbar, footer, cards…",
   },
   {
     number: 3,
-    title: "Generate Clean Code",
-    content: "Get perfectly structured Astro components with clean, maintainable code ready for your project in seconds."
-  }
+    title: "Drop in the components",
+    content:
+      "Copy each .astro file or download a zip with an index page that already imports everything.",
+  },
 ];
-export const defaultCredits = 1;
-export const paidCredits =20;

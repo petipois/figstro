@@ -1,40 +1,20 @@
 ---
+import Logo from "@/components/Logo.astro";
 const year = new Date().getFullYear();
-import { navLinks, logo } from "@/lib/consts";
+const links = [
+  { label: "How it works", link: "/#how-it-works" },
+  { label: "Pricing", link: "/#pricing" },
+  { label: "Converter", link: "/converter" },
+  { label: "Buy credits", link: "/checkout" },
+];
 ---
 
-<footer class="bg-gray-900 border-t border-gray-800">
-    <div
-        class="w-full mx-auto max-w-screen-xl p-6 md:flex md:items-center md:justify-between gap-6"
-    >
-        <a href="/" class="flex items-center gap-3">
-            <span class="bg-white rounded-md p-1.5 flex items-center justify-center">
-                <img src={logo} alt="Figstro Logo" class="w-6" />
-            </span>
-            <span class="self-center text-white text-lg font-black tracking-tight whitespace-nowrap"
-                >Figstro</span
-            >
-        </a>
-        <span class="font-mono text-xs text-gray-500 sm:text-center mt-4 md:mt-0"
-            >© {year}
-            <a href="/" class="hover:text-white transition-colors">Figstro</a>. All rights
-            reserved.
-        </span>
-        <ul
-            class="flex flex-wrap items-center gap-6 mt-4 md:mt-0 font-mono text-xs tracking-widest uppercase text-gray-400"
-        >
-            {
-                navLinks.map((navLink: any) => (
-                    <li>
-                        <a
-                            href={navLink.link}
-                            class="hover:text-[#FF5D01] transition-colors duration-200"
-                        >
-                            {navLink.label}
-                        </a>
-                    </li>
-                ))
-            }
-        </ul>
-    </div>
+<footer class="border-t border-gray-800 bg-ink">
+  <div class="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-8 md:flex-row md:items-center md:justify-between">
+    <Logo dark />
+    <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-400">
+      {links.map((l) => <li><a href={l.link} class="transition-colors hover:text-white">{l.label}</a></li>)}
+    </ul>
+    <p class="font-mono text-xs text-gray-500">© {year} Figstro</p>
+  </div>
 </footer>

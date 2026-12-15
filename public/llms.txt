@@ -7,18 +7,19 @@ Figstro is a developer tool designed to convert Figma designs directly into pris
 - **Direct Conversion:** Converts pasteable Figma file URLs into Astro syntax.
 - **Clean Output:** Generates component code adhering to standard Astro structures with clean CSS and semantic HTML.
 - **No Setup:** Zero manual tracing, setup dependencies, or custom configurations.
-- **Credit-Based System:** Offers free starter credits and a one-time payment ($9.99) reset package for sustained credit replenishment.
+- **Credit-Based System:** Offers free starter credits and one-time credit packs (20 credits) that add to your balance.
 
 ## Navigation
 
-- [Home](https://figstro.appwrite.network) - Platform overview, hero builder, and workflow statistics.
-- [Converter](https://figstro.appwrite.network/converter) - Main translation UI interface (paste Figma URL, fetch code).
-- [Checkout](https://figstro.appwrite.network/checkout) - Purchase additional Figma-to-Astro conversion credits.
-- [Pricing](https://figstro.appwrite.network#pricing) - Transparent details regarding credit allocations.
+- [Home](https://figstro.petipois.com) - Platform overview, hero builder, and workflow statistics.
+- [Converter](https://figstro.petipois.com/converter) - Main translation UI interface (paste Figma URL, fetch code).
+- [Checkout](https://figstro.petipois.com/checkout) - Purchase additional Figma-to-Astro conversion credits.
+- [Pricing](https://figstro.petipois.com#pricing) - Transparent details regarding credit allocations.
 
 ## Tech Stack & Integrations
 
 - **Framework:** Astro (for static performance and lightweight build structures)
-- **Database / Auth:** Appwrite (handling credit ledger, user records, database synchronization)
+- **Auth:** Clerk
+- **Database:** Appwrite (credit balances)
 - **Styling:** Tailwind CSS / Starwind CSS design tokens
 - **Integrations:** Stripe Checkout (secure payments and automated webhook logic)
