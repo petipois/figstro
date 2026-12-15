@@ -19,8 +19,12 @@ const faqs = [
     a: "One conversion of a whole Figma file — every top-level frame becomes a component. If a conversion fails, no credit is used.",
   },
   {
-    q: "Why can't Figstro open my file?",
-    a: "Figstro reads files through Figma's API, so the file must be shared as “Anyone with the link → can view”, without a password.",
+    q: "Why do I need a Figma token?",
+    a: "Figstro reads your file through Figma's API as you, so it can open private files without you making them public. In Figma, go to Settings → Security → Personal access tokens and create one with read-only File content access.",
+  },
+  {
+    q: "Is my Figma token safe?",
+    a: "Your token is kept only in your browser. It's sent to Figstro over HTTPS while a conversion runs, used for that one request, and never saved or logged on our servers. You can remove it from the converter or revoke it in Figma at any time.",
   },
   {
     q: "Is the output production-ready?",
@@ -46,7 +50,7 @@ const faqs = [
           <span class="text-brand">as Astro components.</span>
         </h1>
         <p class="mb-9 max-w-lg text-lg leading-relaxed text-gray-600">
-          Paste a Figma link. Figstro reads each frame and writes a typed <code class="font-mono text-base text-ink">.astro</code> component with Tailwind classes — plus a page that wires them together.
+          Connect your Figma account, paste a file link. Figstro reads each frame and writes a typed <code class="font-mono text-base text-ink">.astro</code> component with Tailwind classes — plus a page that wires them together.
         </p>
         <div class="mb-8 flex flex-col gap-3 sm:flex-row">
           <a href={startHref} class="btn btn-lg btn-primary">{startLabel} →</a>

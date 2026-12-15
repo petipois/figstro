@@ -1,6 +1,6 @@
 # Figstro: Figma to Astro
 
-Paste a public Figma file link and get one Astro component per top-level frame, plus an `index.astro` that imports them all.
+Connect your own Figma personal access token, paste a Figma file link, and get one Astro component per top-level frame, plus an `index.astro` that imports them all.
 
 ## Stack
 
@@ -12,10 +12,13 @@ Astro (SSR on Netlify) · Vue islands · Tailwind v4 · Clerk (auth) · Appwrite
 | --- | --- |
 | `PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk auth |
 | `PUBLIC_APPWRITE_ENDPOINT`, `PUBLIC_APPWRITE_PROJECT_ID`, `PUBLIC_APPWRITE_DB`, `PUBLIC_APPWRITE_TABLE` | Credits table (`user_id`, `credits`, `email`) |
-| `FIGMA_ACCESS_TOKEN` | Figma REST API |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` | One-time price for the credit pack |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret of the webhook endpoint |
 | `SITE_URL` | Optional. Origin for Stripe redirects; defaults to the request origin |
+
+## Figma access
+
+Each user brings their own Figma personal access token (read-only **File content** scope). The converter keeps it in the user's browser (`localStorage`, or `sessionStorage` if they untick "Remember on this device") and sends it in the body of each `/api/convert` request. The server uses it for that one Figma API call and never stores or logs it. No server-side Figma token is needed.
 
 ## Payments
 

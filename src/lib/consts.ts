@@ -22,9 +22,9 @@ export const loggedInLinks = [
 export const howItWorksSteps = [
   {
     number: 1,
-    title: "Paste your Figma URL",
+    title: "Connect Figma, paste a link",
     content:
-      "Share your file as “Anyone with the link can view”, then paste the link. No plugin, no export.",
+      "Add your Figma personal access token once, then paste any file link your account can open. No plugin, no export.",
   },
   {
     number: 2,

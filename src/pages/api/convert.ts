@@ -1,15 +1,15 @@
 import type { APIRoute } from "astro";
-import { FigmaError, parseFigmaURL, readFigmaFile } from "@/lib/figma";
+import { FigmaError, looksLikeFigmaToken, parseFigmaURL, readFigmaFile } from "@/lib/figma";
 import { generateSite } from "@/lib/generator";
 import { getOrCreateUserAccount, spendCredit } from "@/lib/appwrite";
-
-const FIGMA_TOKEN = import.meta.env.FIGMA_ACCESS_TOKEN;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 /**
- * POST { figmaURL } → generated components.
+ * POST { figmaURL, figmaToken } → generated components.
+ * The token is the user's own Figma personal access token. It is used for
+ * this one request and is never stored or logged.
  * One credit is taken only after the conversion succeeds, so a bad link
  * or a Figma outage never costs the user anything.
  */
@@ -18,11 +18,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!userId) return json({ success: false, code: "unauthenticated", message: "Please sign in to convert designs." }, 401);
 
   let figmaURL = "";
+  let figmaToken = "";
   try {
     const body = await request.json();
     figmaURL = String(body?.figmaURL ?? "").trim();
+    figmaToken = String(body?.figmaToken ?? "").trim();
   } catch {
     return json({ success: false, message: "Invalid request body." }, 400);
+  }
+
+  if (!looksLikeFigmaToken(figmaToken)) {
+    return json({ success: false, code: "figma_token", message: "Add your Figma personal access token to convert files." }, 400);
   }
 
   const fileKey = parseFigmaURL(figmaURL);
@@ -36,8 +42,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ success: false, code: "no_credits", message: "You're out of credits.", credits: 0 }, 402);
     }
 
-    if (!FIGMA_TOKEN) throw new Error("FIGMA_ACCESS_TOKEN is not configured");
-    const file = await readFigmaFile(fileKey, FIGMA_TOKEN);
+    const file = await readFigmaFile(fileKey, figmaToken);
     if (file.frames.length === 0) {
       return json({
         success: false,
@@ -66,8 +71,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       indexFile,
     });
   } catch (err: any) {
-    if (err instanceof FigmaError) return json({ success: false, message: err.message }, err.status);
-    console.error("Convert failed:", err);
+    if (err instanceof FigmaError) return json({ success: false, code: err.code, message: err.message }, err.status);
+    console.error("Convert failed:", err?.message ?? err); // never log the request body: it holds the token
     return json({ success: false, message: "Something went wrong on our side. No credit was used — please try again." }, 500);
   }
 };

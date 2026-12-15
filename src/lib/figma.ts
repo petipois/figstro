@@ -118,9 +118,14 @@ export function parseFigmaURL(url: string): string | null {
 }
 
 export class FigmaError extends Error {
-  constructor(message: string, public status = 502) {
+  constructor(message: string, public status = 502, public code?: "figma_token") {
     super(message);
   }
+}
+
+/** Loose shape check for a Figma personal access token (they start with "figd_"). */
+export function looksLikeFigmaToken(token: string): boolean {
+  return /^[A-Za-z0-9_-]{20,200}$/.test(token);
 }
 
 /** Fetch a Figma file and describe its frames. */
@@ -131,9 +136,16 @@ export async function readFigmaFile(fileKey: string, token: string) {
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const detail = body?.err || body?.message || res.statusText;
+    if (res.status === 401 || (res.status === 403 && /token/i.test(String(detail)))) {
+      throw new FigmaError(
+        "Figma rejected your access token. It may have expired, been revoked, or be missing the “File content: read” scope. Add a new token and try again.",
+        422,
+        "figma_token"
+      );
+    }
     if (res.status === 403 || res.status === 404) {
       throw new FigmaError(
-        "Figstro can't open this file. In Figma, click Share and set access to “Anyone with the link → can view” (no password), then try again.",
+        "Your Figma account can't open this file. Check the link, and make sure the account that created the token has at least view access.",
         422
       );
     }
