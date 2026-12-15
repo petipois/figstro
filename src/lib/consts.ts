@@ -1,21 +1,16 @@
 export const siteUrl = "https://figstro.petipois.com";
 export const logo = "/images/logo.png";
 
-/** Credits every new account starts with. */
-export const defaultCredits = 1;
-/** Credits added by one purchase of the credit pack. */
-export const packCredits = 20;
-/** Shown if the live Stripe price can't be fetched. */
-export const fallbackPackPrice = "$9.99";
+/** Public GitHub repository, used for the "Star on GitHub" button. */
+export const githubRepo = "petipois/figstro";
 
 export const navLinks = [
   { label: "How it works", link: "/#how-it-works" },
-  { label: "Pricing", link: "/#pricing" },
+  { label: "FAQ", link: "/#faq" },
 ];
 
 export const loggedInLinks = [
   { label: "Convert", link: "/converter" },
-  { label: "Credits", link: "/checkout" },
   { label: "Account", link: "/profile" },
 ];
 

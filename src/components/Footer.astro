@@ -1,11 +1,12 @@
 ---
 import Logo from "@/components/Logo.astro";
+import { githubRepo } from "@/lib/consts";
 const year = new Date().getFullYear();
 const links = [
   { label: "How it works", link: "/#how-it-works" },
-  { label: "Pricing", link: "/#pricing" },
+  { label: "FAQ", link: "/#faq" },
   { label: "Converter", link: "/converter" },
-  { label: "Buy credits", link: "/checkout" },
+  { label: "GitHub", link: `https://github.com/${githubRepo}` },
 ];
 ---
 

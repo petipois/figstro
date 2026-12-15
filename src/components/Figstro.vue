@@ -80,25 +80,16 @@
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3" />
             <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
           </svg>
-          {{ busy ? "Converting…" : !figmaToken ? "Connect Figma first" : credits > 0 ? "Convert · 1 credit" : "Out of credits" }}
+          {{ busy ? "Converting…" : !figmaToken ? "Connect Figma first" : "Convert" }}
         </button>
       </div>
       <p v-if="showUrlError" class="mt-2 text-sm text-red-600">
         That doesn't look like a Figma file link. Copy it from Figma's Share dialog.
       </p>
       <p v-else class="mt-2 text-sm text-gray-500">
-        Copy the link from the file's Share menu or address bar. You're only charged if the conversion succeeds.
+        Copy the link from the file's Share menu or address bar.
       </p>
     </form>
-
-    <!-- Out of credits -->
-    <div v-if="credits <= 0 && !busy" class="panel flex flex-col gap-4 border-brand/40 bg-brand/5 p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p class="font-semibold text-ink">You're out of credits</p>
-        <p class="text-sm text-gray-600">Top up to keep converting. Credits never expire.</p>
-      </div>
-      <a href="/checkout" class="btn btn-primary shrink-0">Buy {{ packCredits }} credits</a>
-    </div>
 
     <!-- Progress -->
     <div v-if="busy" class="panel p-5 sm:p-6" aria-live="polite">
@@ -119,7 +110,6 @@
     <div v-if="error" class="panel border-red-200 bg-red-50 p-5" role="alert">
       <p class="font-semibold text-red-800">Conversion didn't go through</p>
       <p class="mt-1 text-sm text-red-700">{{ error }}</p>
-      <p class="mt-2 font-mono text-xs text-red-600/80">No credit was used.</p>
     </div>
 
     <!-- Results -->
@@ -191,18 +181,12 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { makeZip } from "@/lib/zip";
 
-const props = defineProps({
-  initialCredits: { type: Number, default: 0 },
-  packCredits: { type: Number, default: 20 },
-});
-
 const STORAGE_KEY = "figstro:last-result";
 const TOKEN_KEY = "figstro:figma-token";
 const FIGMA_RE = /figma\.com\/(?:file|design|proto)\/[a-zA-Z0-9]+/;
 const steps = ["Opening your Figma file", "Reading frames", "Writing Astro components"];
 
 const figmaURL = ref("");
-const credits = ref(props.initialCredits);
 const busy = ref(false);
 const step = ref(0);
 const error = ref("");
@@ -252,7 +236,7 @@ function removeToken() {
 
 const isValidURL = computed(() => FIGMA_RE.test(figmaURL.value));
 const showUrlError = computed(() => figmaURL.value.length > 10 && !isValidURL.value);
-const canSubmit = computed(() => !!figmaToken.value && isValidURL.value && credits.value > 0);
+const canSubmit = computed(() => !!figmaToken.value && isValidURL.value);
 
 const files = computed(() => {
   if (!result.value) return [];
@@ -267,11 +251,6 @@ const files = computed(() => {
   ];
 });
 const activeFile = computed(() => files.value.find((f) => f.path === activePath.value) ?? files.value[0]);
-
-function setCredits(n) {
-  credits.value = n;
-  window.dispatchEvent(new CustomEvent("figstro:credits", { detail: n }));
-}
 
 async function convert() {
   if (!canSubmit.value || busy.value) return;
@@ -300,15 +279,10 @@ async function convert() {
       editToken();
       return;
     }
-    if (data.code === "no_credits") {
-      setCredits(0);
-      return;
-    }
     if (!res.ok || !data.success) throw new Error(data.message || `Request failed (${res.status})`);
 
     result.value = data;
     activePath.value = "src/pages/index.astro";
-    setCredits(data.credits);
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {}
@@ -361,7 +335,7 @@ onMounted(() => {
   figmaToken.value = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "";
   rememberToken.value = !sessionStorage.getItem(TOKEN_KEY);
 
-  // Keep the last result across reloads in this tab — the user already paid for it.
+  // Keep the last result across reloads in this tab.
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
     if (saved?.components) {

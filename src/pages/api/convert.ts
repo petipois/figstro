@@ -1,17 +1,34 @@
 import type { APIRoute } from "astro";
 import { FigmaError, looksLikeFigmaToken, parseFigmaURL, readFigmaFile } from "@/lib/figma";
 import { generateSite } from "@/lib/generator";
-import { getOrCreateUserAccount, spendCredit } from "@/lib/appwrite";
+import { getOrCreateUserAccount } from "@/lib/appwrite";
+
+// Light abuse guard: at most 30 conversions per user per 10 minutes.
+// In memory, so it's per server instance. Each user's own Figma rate
+// limits are the real ceiling, since they bring their own token.
+const WINDOW_MS = 10 * 60_000;
+const MAX_PER_WINDOW = 30;
+const recent = new Map<string, number[]>();
+
+function rateLimited(userId: string): boolean {
+  const now = Date.now();
+  const hits = (recent.get(userId) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (hits.length >= MAX_PER_WINDOW) {
+    recent.set(userId, hits);
+    return true;
+  }
+  hits.push(now);
+  recent.set(userId, hits);
+  return false;
+}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 /**
- * POST { figmaURL, figmaToken } → generated components.
+ * POST { figmaURL, figmaToken } → generated components. Free for signed-in users.
  * The token is the user's own Figma personal access token. It is used for
  * this one request and is never stored or logged.
- * One credit is taken only after the conversion succeeds, so a bad link
- * or a Figma outage never costs the user anything.
  */
 export const POST: APIRoute = async ({ request, locals }) => {
   const { userId } = locals.auth();
@@ -37,10 +54,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   try {
-    const account = await getOrCreateUserAccount(userId);
-    if (account.credits <= 0) {
-      return json({ success: false, code: "no_credits", message: "You're out of credits.", credits: 0 }, 402);
+    if (rateLimited(userId)) {
+      return json({ success: false, message: "That's a lot of conversions in a short time. Take a breather and try again in a few minutes." }, 429);
     }
+    await getOrCreateUserAccount(userId).catch((err) => console.error("Could not record user:", err?.message ?? err));
 
     const file = await readFigmaFile(fileKey, figmaToken);
     if (file.frames.length === 0) {
@@ -55,14 +72,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ success: false, message: "Couldn't generate any components from this file." }, 422);
     }
 
-    const credits = await spendCredit(userId);
-    if (credits === null) {
-      return json({ success: false, code: "no_credits", message: "You're out of credits.", credits: 0 }, 402);
-    }
-
     return json({
       success: true,
-      credits,
       fileName: file.fileName,
       figmaURL,
       totalFrames: file.totalFrames,
@@ -73,6 +84,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
   } catch (err: any) {
     if (err instanceof FigmaError) return json({ success: false, code: err.code, message: err.message }, err.status);
     console.error("Convert failed:", err?.message ?? err); // never log the request body: it holds the token
-    return json({ success: false, message: "Something went wrong on our side. No credit was used — please try again." }, 500);
+    return json({ success: false, message: "Something went wrong on our side. Please try again." }, 500);
   }
 };

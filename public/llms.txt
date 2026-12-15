@@ -7,19 +7,18 @@ Figstro is a developer tool designed to convert Figma designs directly into pris
 - **Direct Conversion:** Converts pasteable Figma file URLs into Astro syntax.
 - **Clean Output:** Generates component code adhering to standard Astro structures with clean CSS and semantic HTML.
 - **No Setup:** Zero manual tracing, setup dependencies, or custom configurations.
-- **Credit-Based System:** Offers free starter credits and one-time credit packs (20 credits) that add to your balance.
+- **Free:** Unlimited conversions for signed-in users, using their own Figma personal access token.
 
 ## Navigation
 
 - [Home](https://figstro.petipois.com) - Platform overview, hero builder, and workflow statistics.
 - [Converter](https://figstro.petipois.com/converter) - Main translation UI interface (paste Figma URL, fetch code).
-- [Checkout](https://figstro.petipois.com/checkout) - Purchase additional Figma-to-Astro conversion credits.
-- [Pricing](https://figstro.petipois.com#pricing) - Transparent details regarding credit allocations.
+- [FAQ](https://figstro.petipois.com#faq) - Common questions, including how the Figma token is handled.
 
 ## Tech Stack & Integrations
 
 - **Framework:** Astro (for static performance and lightweight build structures)
 - **Auth:** Clerk
-- **Database:** Appwrite (credit balances)
+- **Database:** Appwrite (user records)
 - **Styling:** Tailwind CSS / Starwind CSS design tokens
-- **Integrations:** Stripe Checkout (secure payments and automated webhook logic)
+- **Source:** https://github.com/petipois/figstro

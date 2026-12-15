@@ -1,19 +1,9 @@
 ---
 import { SignedIn, SignedOut, SignOutButton } from "@clerk/astro/components";
 import Logo from "@/components/Logo.astro";
+import GitHubStar from "@/components/GitHubStar.astro";
 import { loggedInLinks, navLinks } from "@/lib/consts";
-import { getOrCreateUserAccount } from "@/lib/appwrite";
 
-const user = await Astro.locals.currentUser();
-let credits: number | null = null;
-if (user) {
-  try {
-    const email = user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress;
-    credits = (await getOrCreateUserAccount(user.id, email)).credits;
-  } catch (err) {
-    console.error("Header: could not load credits", err);
-  }
-}
 const path = Astro.url.pathname;
 const linkClass = (href: string) => [
   "block rounded-md px-3 py-2 text-sm font-medium transition-colors md:px-0 md:py-0",
@@ -26,30 +16,8 @@ const linkClass = (href: string) => [
     <Logo />
 
     <div class="flex items-center gap-2 md:order-2">
+      <GitHubStar class="hidden lg:inline-flex" />
       <SignedIn>
-        {
-          credits !== null && (
-            <a
-              href="/checkout"
-              title="Your credits"
-              data-credits-pill
-              class:list={[
-                "rounded-md border px-3 py-2 font-mono text-xs transition-colors",
-                credits > 0
-                  ? "border-line text-gray-600 hover:border-ink"
-                  : "border-brand bg-brand/10 text-brand-dark hover:bg-brand/20",
-              ]}
-            >
-              {credits > 0 ? (
-                <>
-                  <span class="font-bold text-ink">{credits}</span> credit{credits === 1 ? "" : "s"}
-                </>
-              ) : (
-                "0 credits · Buy more"
-              )}
-            </a>
-          )
-        }
         <SignOutButton class="btn btn-sm btn-outline hidden sm:inline-flex" />
       </SignedIn>
       <SignedOut>
@@ -87,22 +55,6 @@ const linkClass = (href: string) => [
 </header>
 
 <script>
-  // The converter announces balance changes so the pill stays in sync without a reload.
-  window.addEventListener("figstro:credits", (e) => {
-    const credits = (e as CustomEvent<number>).detail;
-    const pill = document.querySelector<HTMLAnchorElement>("[data-credits-pill]");
-    if (!pill || typeof credits !== "number") return;
-    pill.innerHTML =
-      credits > 0
-        ? `<span class="font-bold text-ink">${credits}</span> credit${credits === 1 ? "" : "s"}`
-        : "0 credits · Buy more";
-    pill.classList.toggle("border-brand", credits <= 0);
-    pill.classList.toggle("bg-brand/10", credits <= 0);
-    pill.classList.toggle("text-brand-dark", credits <= 0);
-    pill.classList.toggle("border-line", credits > 0);
-    pill.classList.toggle("text-gray-600", credits > 0);
-  });
-
   const toggle = document.getElementById("nav-toggle");
   const menu = document.getElementById("nav-menu");
   toggle?.addEventListener("click", () => {

@@ -1,14 +1,13 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import { SignUp } from "@clerk/astro/components";
-import { defaultCredits } from "@/lib/consts";
 ---
 
 <Layout title="Create your account — Figstro" description="Create a free Figstro account and convert your first Figma file to Astro components.">
   <section class="relative flex min-h-[calc(100vh-64px)] items-center justify-center px-5 py-16">
     <div class="grid-paper pointer-events-none absolute inset-0 opacity-30"></div>
     <div class="relative flex w-full max-w-md flex-col items-center">
-      <p class="eyebrow mb-4 text-center">{defaultCredits} free conversion included</p>
+      <p class="eyebrow mb-4 text-center">Free · unlimited conversions</p>
       <SignUp signInUrl="/login" fallbackRedirectUrl="/converter" />
     </div>
   </section>
