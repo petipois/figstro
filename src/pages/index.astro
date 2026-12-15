@@ -2,33 +2,36 @@
 import Layout from "@/layouts/Layout.astro";
 import BracketFrame from "@/components/BracketFrame.astro";
 import Stats from "@/components/Stats.vue";
-import { defaultCredits, howItWorksSteps, packCredits } from "@/lib/consts";
-import { getPackPrice } from "@/lib/stripe";
+import GitHubStar from "@/components/GitHubStar.astro";
+import { howItWorksSteps } from "@/lib/consts";
 
 const { userId } = Astro.locals.auth();
 const signedIn = !!userId;
-const price = await getPackPrice();
 const startHref = signedIn ? "/converter" : "/register";
-const startLabel = signedIn ? "Open the converter" : "Start free";
+const startLabel = signedIn ? "Open the converter" : "Start converting";
 
 const componentTypes = ["Navbar", "Hero", "Feature", "Card", "CTA", "Testimonial", "Gallery", "Newsletter", "Blog", "About", "Footer", "Section"];
 
 const faqs = [
   {
-    q: "What does one credit get me?",
-    a: "One conversion of a whole Figma file — every top-level frame becomes a component. If a conversion fails, no credit is used.",
+    q: "Is it really free?",
+    a: "Yes. Sign in, connect your Figma account and convert as many files as you like. No credits, no card, no trial.",
   },
   {
-    q: "Why can't Figstro open my file?",
-    a: "Figstro reads files through Figma's API, so the file must be shared as “Anyone with the link → can view”, without a password.",
+    q: "Why do I need a Figma token?",
+    a: "Figstro reads your file through Figma's API as you, so it can open private files without you making them public. In Figma, go to Settings → Security → Personal access tokens and create one with read-only File content access.",
+  },
+  {
+    q: "Is my Figma token safe?",
+    a: "Your token is kept only in your browser. It's sent to Figstro over HTTPS while a conversion runs, used for that one request, and never saved or logged on our servers. You can remove it from the converter or revoke it in Figma at any time.",
   },
   {
     q: "Is the output production-ready?",
     a: "It's a clean, editable starting point: typed props, semantic HTML and Tailwind classes taken from your frames. Expect to refine layout details by hand.",
   },
   {
-    q: "Is this a subscription?",
-    a: `No. You pay once for ${packCredits} credits and they're added to your balance. Credits don't expire.`,
+    q: "Why do I need to sign in?",
+    a: "Signing in keeps the converter from being abused and lets us see how many people use Figstro. Figstro's own database only keeps your account ID and email.",
   },
 ];
 ---
@@ -46,14 +49,14 @@ const faqs = [
           <span class="text-brand">as Astro components.</span>
         </h1>
         <p class="mb-9 max-w-lg text-lg leading-relaxed text-gray-600">
-          Paste a Figma link. Figstro reads each frame and writes a typed <code class="font-mono text-base text-ink">.astro</code> component with Tailwind classes — plus a page that wires them together.
+          Connect your Figma account, paste a file link. Figstro reads each frame and writes a typed <code class="font-mono text-base text-ink">.astro</code> component with Tailwind classes — plus a page that wires them together.
         </p>
         <div class="mb-8 flex flex-col gap-3 sm:flex-row">
           <a href={startHref} class="btn btn-lg btn-primary">{startLabel} →</a>
           <a href="#how-it-works" class="btn btn-lg btn-outline">How it works</a>
         </div>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-          {!signedIn && <p class="font-mono text-xs text-gray-500">{defaultCredits} free conversion · no card needed</p>}
+          <p class="font-mono text-xs text-gray-500">Free · no card · unlimited files</p>
           <Stats client:idle />
         </div>
       </div>
@@ -134,43 +137,31 @@ const faqs = [
     </div>
   </section>
 
-  <!-- Pricing -->
-  <section id="pricing" class="scroll-mt-16 border-t border-line bg-white px-5 py-24">
-    <div class="mx-auto max-w-6xl">
-      <p class="eyebrow mb-3">Pricing</p>
-      <h2 class="mb-4 text-4xl font-black tracking-tight text-ink md:text-5xl">Pay per conversion. No subscription.</h2>
-      <p class="mb-14 max-w-xl text-lg text-gray-600">Try it free, then top up when you need more. A failed conversion never costs a credit.</p>
-
-      <div class="grid max-w-4xl gap-8 md:grid-cols-2">
-        <BracketFrame accent="violet" class="flex flex-col rounded-lg border border-line bg-paper">
-          <p class="mb-6 font-mono text-[11px] uppercase tracking-widest text-figma">Starter</p>
-          <p class="mb-1 text-5xl font-black text-ink">Free</p>
-          <p class="mb-8 text-sm text-gray-500">{defaultCredits} credit when you sign up</p>
-          <ul class="mb-10 space-y-3 text-sm text-gray-600">
-            <li class="flex gap-3"><span class="font-mono text-figma">→</span> Full conversion of one file</li>
-            <li class="flex gap-3"><span class="font-mono text-figma">→</span> Copy or download every component</li>
-            <li class="flex gap-3"><span class="font-mono text-figma">→</span> No card required</li>
-          </ul>
-          <a href={startHref} class="btn btn-outline mt-auto w-full">{signedIn ? "Open the converter" : "Create free account"}</a>
-        </BracketFrame>
-
-        <BracketFrame accent="orange" class="flex flex-col rounded-lg bg-ink text-white">
-          <p class="mb-6 font-mono text-[11px] uppercase tracking-widest text-brand">Credit pack</p>
-          <p class="mb-1 text-5xl font-black">{price}</p>
-          <p class="mb-8 text-sm text-gray-400">{packCredits} credits, one-time payment</p>
-          <ul class="mb-10 space-y-3 text-sm text-gray-300">
-            <li class="flex gap-3"><span class="font-mono text-brand">→</span> {packCredits} file conversions</li>
-            <li class="flex gap-3"><span class="font-mono text-brand">→</span> Added on top of your balance</li>
-            <li class="flex gap-3"><span class="font-mono text-brand">→</span> Credits never expire</li>
-          </ul>
-          <a href="/checkout" class="btn btn-primary mt-auto w-full">Get {packCredits} credits</a>
-        </BracketFrame>
+  <!-- Free -->
+  <section id="free" class="scroll-mt-16 border-t border-line bg-white px-5 py-24">
+    <div class="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.2fr_1fr]">
+      <div>
+        <p class="eyebrow mb-3">Pricing</p>
+        <h2 class="mb-4 text-4xl font-black tracking-tight text-ink md:text-5xl">Free. No credits, no card.</h2>
+        <p class="max-w-xl text-lg text-gray-600">
+          Figstro uses your own Figma access token, so there's nothing to meter. Convert as many files as you like.
+        </p>
       </div>
+
+      <BracketFrame accent="orange" class="rounded-lg bg-ink text-white">
+        <p class="mb-3 font-mono text-[11px] uppercase tracking-widest text-brand">Help it grow</p>
+        <p class="mb-2 text-2xl font-black">Find Figstro useful?</p>
+        <p class="mb-8 text-gray-400">A star on GitHub helps other developers discover it, and tells us what to keep building.</p>
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <GitHubStar dark size="lg" />
+          <a href={startHref} class="btn btn-lg btn-primary">{startLabel} →</a>
+        </div>
+      </BracketFrame>
     </div>
   </section>
 
   <!-- FAQ -->
-  <section class="border-t border-line px-5 py-24">
+  <section id="faq" class="scroll-mt-16 border-t border-line px-5 py-24">
     <div class="mx-auto max-w-3xl">
       <p class="eyebrow mb-3">FAQ</p>
       <h2 class="mb-10 text-4xl font-black tracking-tight text-ink">Questions</h2>
@@ -195,7 +186,10 @@ const faqs = [
     <div class="mx-auto max-w-3xl text-center">
       <h2 class="mb-5 text-4xl font-black tracking-tight md:text-5xl">Stop hand-tracing layers.</h2>
       <p class="mb-10 text-lg text-gray-400">Paste a link, get components, get back to building.</p>
-      <a href={startHref} class="btn btn-lg btn-primary">{startLabel} →</a>
+      <div class="flex flex-col justify-center gap-3 sm:flex-row">
+        <a href={startHref} class="btn btn-lg btn-primary">{startLabel} →</a>
+        <GitHubStar dark size="lg" />
+      </div>
     </div>
   </section>
 </Layout>

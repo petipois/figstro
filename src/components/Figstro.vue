@@ -1,7 +1,67 @@
 <template>
   <div class="w-full space-y-6 text-left">
+    <!-- Figma token -->
+    <div v-if="!figmaToken || editingToken" class="panel p-5 sm:p-6" :class="{ 'border-red-300': tokenError }">
+      <div class="mb-4 flex items-start justify-between gap-4">
+        <div>
+          <p class="eyebrow mb-1">Step 1</p>
+          <h2 class="text-lg font-bold text-ink">Connect your Figma account</h2>
+          <p class="mt-1 text-sm text-gray-600">
+            Figstro reads files with your own Figma personal access token, so it can open any file your account can see. Private files included.
+          </p>
+        </div>
+        <button v-if="figmaToken" type="button" class="btn btn-sm text-gray-500 hover:text-ink" @click="cancelTokenEdit">Cancel</button>
+      </div>
+
+      <ol class="mb-5 space-y-1.5 rounded-md border border-dashed border-line bg-paper p-4 text-sm text-gray-600">
+        <li><span class="font-mono text-brand">1.</span> In Figma, open <strong class="font-medium text-ink">Settings → Security → Personal access tokens</strong>.</li>
+        <li><span class="font-mono text-brand">2.</span> Click <strong class="font-medium text-ink">Generate new token</strong> and give <strong class="font-medium text-ink">File content</strong> read-only access.</li>
+        <li><span class="font-mono text-brand">3.</span> Copy the token (it starts with <code class="font-mono text-xs">figd_</code>) and paste it below.</li>
+      </ol>
+
+      <form class="flex flex-col gap-3 sm:flex-row" @submit.prevent="saveToken">
+        <label for="figma-token" class="sr-only">Figma personal access token</label>
+        <input
+          id="figma-token"
+          v-model.trim="tokenDraft"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="figd_…"
+          class="flex-1 rounded-md border-line-strong px-4 py-3 font-mono text-sm focus:border-brand focus:ring-brand"
+        />
+        <button type="submit" class="btn btn-dark sm:w-44" :disabled="!tokenDraft">Save token</button>
+      </form>
+      <p v-if="tokenError" class="mt-2 text-sm text-red-600">{{ tokenError }}</p>
+
+      <div class="mt-4 flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <label class="inline-flex items-center gap-2 text-gray-600">
+          <input v-model="rememberToken" type="checkbox" class="rounded border-line-strong text-brand focus:ring-brand" />
+          Remember on this device
+        </label>
+        <a href="https://help.figma.com/hc/en-us/articles/8085703771159-Manage-personal-access-tokens" target="_blank" rel="noopener" class="text-gray-500 underline decoration-line-strong underline-offset-4 hover:text-ink">
+          Figma's guide to tokens ↗
+        </a>
+      </div>
+      <p class="mt-4 font-mono text-xs text-gray-400">
+        Your token stays in this browser. It's sent to Figstro only while a conversion runs and is never saved on our servers.
+      </p>
+    </div>
+
+    <div v-else class="panel flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+      <p class="flex items-center gap-2 text-gray-600">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        Figma connected
+        <span class="font-mono text-xs text-gray-400">••••{{ figmaToken.slice(-4) }}</span>
+      </p>
+      <div class="flex gap-1">
+        <button type="button" class="btn btn-sm text-gray-500 hover:text-ink" @click="editToken">Change</button>
+        <button type="button" class="btn btn-sm text-gray-500 hover:text-red-600" @click="removeToken">Remove</button>
+      </div>
+    </div>
+
     <!-- Input -->
-    <form class="panel p-5 sm:p-6" @submit.prevent="convert">
+    <form class="panel p-5 sm:p-6" :class="{ 'opacity-60': !figmaToken }" @submit.prevent="convert">
       <label for="figma-url" class="mb-2 block text-sm font-semibold text-ink">Figma file link</label>
       <div class="flex flex-col gap-3 sm:flex-row">
         <input
@@ -20,25 +80,16 @@
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3" />
             <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
           </svg>
-          {{ busy ? "Converting…" : credits > 0 ? "Convert · 1 credit" : "Out of credits" }}
+          {{ busy ? "Converting…" : !figmaToken ? "Connect Figma first" : "Convert" }}
         </button>
       </div>
       <p v-if="showUrlError" class="mt-2 text-sm text-red-600">
         That doesn't look like a Figma file link. Copy it from Figma's Share dialog.
       </p>
       <p v-else class="mt-2 text-sm text-gray-500">
-        Share the file as <strong class="font-medium text-gray-700">Anyone with the link → can view</strong>. You're only charged if the conversion succeeds.
+        Copy the link from the file's Share menu or address bar.
       </p>
     </form>
-
-    <!-- Out of credits -->
-    <div v-if="credits <= 0 && !busy" class="panel flex flex-col gap-4 border-brand/40 bg-brand/5 p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p class="font-semibold text-ink">You're out of credits</p>
-        <p class="text-sm text-gray-600">Top up to keep converting. Credits never expire.</p>
-      </div>
-      <a href="/checkout" class="btn btn-primary shrink-0">Buy {{ packCredits }} credits</a>
-    </div>
 
     <!-- Progress -->
     <div v-if="busy" class="panel p-5 sm:p-6" aria-live="polite">
@@ -59,7 +110,6 @@
     <div v-if="error" class="panel border-red-200 bg-red-50 p-5" role="alert">
       <p class="font-semibold text-red-800">Conversion didn't go through</p>
       <p class="mt-1 text-sm text-red-700">{{ error }}</p>
-      <p class="mt-2 font-mono text-xs text-red-600/80">No credit was used.</p>
     </div>
 
     <!-- Results -->
@@ -131,17 +181,12 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { makeZip } from "@/lib/zip";
 
-const props = defineProps({
-  initialCredits: { type: Number, default: 0 },
-  packCredits: { type: Number, default: 20 },
-});
-
 const STORAGE_KEY = "figstro:last-result";
+const TOKEN_KEY = "figstro:figma-token";
 const FIGMA_RE = /figma\.com\/(?:file|design|proto)\/[a-zA-Z0-9]+/;
 const steps = ["Opening your Figma file", "Reading frames", "Writing Astro components"];
 
 const figmaURL = ref("");
-const credits = ref(props.initialCredits);
 const busy = ref(false);
 const step = ref(0);
 const error = ref("");
@@ -150,9 +195,48 @@ const activePath = ref("");
 const copied = ref("");
 let stepTimer = null;
 
+// The user's Figma token lives only in this browser.
+const figmaToken = ref("");
+const tokenDraft = ref("");
+const rememberToken = ref(true);
+const editingToken = ref(false);
+const tokenError = ref("");
+
+function saveToken() {
+  const t = tokenDraft.value.trim();
+  if (!/^[A-Za-z0-9_-]{20,200}$/.test(t)) {
+    tokenError.value = "That doesn't look like a Figma token. Copy the whole token, which starts with figd_.";
+    return;
+  }
+  figmaToken.value = t;
+  tokenDraft.value = "";
+  tokenError.value = "";
+  editingToken.value = false;
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  (rememberToken.value ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
+}
+
+function editToken() {
+  editingToken.value = true;
+  tokenDraft.value = "";
+  setTimeout(() => document.getElementById("figma-token")?.focus());
+}
+
+function cancelTokenEdit() {
+  editingToken.value = false;
+  tokenError.value = "";
+}
+
+function removeToken() {
+  figmaToken.value = "";
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
 const isValidURL = computed(() => FIGMA_RE.test(figmaURL.value));
 const showUrlError = computed(() => figmaURL.value.length > 10 && !isValidURL.value);
-const canSubmit = computed(() => isValidURL.value && credits.value > 0);
+const canSubmit = computed(() => !!figmaToken.value && isValidURL.value);
 
 const files = computed(() => {
   if (!result.value) return [];
@@ -168,11 +252,6 @@ const files = computed(() => {
 });
 const activeFile = computed(() => files.value.find((f) => f.path === activePath.value) ?? files.value[0]);
 
-function setCredits(n) {
-  credits.value = n;
-  window.dispatchEvent(new CustomEvent("figstro:credits", { detail: n }));
-}
-
 async function convert() {
   if (!canSubmit.value || busy.value) return;
   busy.value = true;
@@ -187,23 +266,23 @@ async function convert() {
     const res = await fetch("/api/convert", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ figmaURL: figmaURL.value }),
+      body: JSON.stringify({ figmaURL: figmaURL.value, figmaToken: figmaToken.value }),
     });
     const data = await res.json().catch(() => ({}));
 
-    if (res.status === 401) {
+    if (data.code === "unauthenticated") {
       window.location.href = "/login?redirect_url=/converter";
       return;
     }
-    if (data.code === "no_credits") {
-      setCredits(0);
+    if (data.code === "figma_token") {
+      tokenError.value = data.message;
+      editToken();
       return;
     }
     if (!res.ok || !data.success) throw new Error(data.message || `Request failed (${res.status})`);
 
     result.value = data;
     activePath.value = "src/pages/index.astro";
-    setCredits(data.credits);
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {}
@@ -253,7 +332,10 @@ function downloadZip() {
 }
 
 onMounted(() => {
-  // Keep the last result across reloads in this tab — the user already paid for it.
+  figmaToken.value = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "";
+  rememberToken.value = !sessionStorage.getItem(TOKEN_KEY);
+
+  // Keep the last result across reloads in this tab.
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
     if (saved?.components) {

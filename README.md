@@ -1,33 +1,23 @@
 # Figstro: Figma to Astro
 
-Paste a public Figma file link and get one Astro component per top-level frame, plus an `index.astro` that imports them all.
+Connect your own Figma personal access token, paste a Figma file link, and get one Astro component per top-level frame, plus an `index.astro` that imports them all.
 
 ## Stack
 
-Astro (SSR on Netlify) · Vue islands · Tailwind v4 · Clerk (auth) · Appwrite (credit balances) · Stripe Checkout (payments)
+Astro (SSR on Netlify) · Vue islands · Tailwind v4 · Clerk (auth) · Appwrite (user records)
+
+Figstro is free: signed-in users convert as many files as they like, using their own Figma token. `/api/convert` has a light per-user rate limit (30 conversions per 10 minutes, per server instance).
 
 ## Environment variables
 
 | Variable | Purpose |
 | --- | --- |
 | `PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk auth |
-| `PUBLIC_APPWRITE_ENDPOINT`, `PUBLIC_APPWRITE_PROJECT_ID`, `PUBLIC_APPWRITE_DB`, `PUBLIC_APPWRITE_TABLE` | Credits table (`user_id`, `credits`, `email`) |
-| `FIGMA_ACCESS_TOKEN` | Figma REST API |
-| `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` | One-time price for the credit pack |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret of the webhook endpoint |
-| `SITE_URL` | Optional. Origin for Stripe redirects; defaults to the request origin |
+| `PUBLIC_APPWRITE_ENDPOINT`, `PUBLIC_APPWRITE_PROJECT_ID`, `PUBLIC_APPWRITE_DB`, `PUBLIC_APPWRITE_TABLE` | User records (`user_id`, `email`; legacy `credits` column is set to 0) |
 
-## Payments
+## Figma access
 
-1. `/checkout` posts to `/api/stripe-checkout`, which creates a Checkout Session for the **signed-in** user (from Clerk, never from the request body).
-2. Stripe calls `/api/stripe-webhook` on `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
-3. Stripe redirects to `/checkout/success?session_id=…`, which confirms the payment too.
-
-Whichever of 2 and 3 arrives first adds the credits. The PaymentIntent's metadata (`figstro_fulfilled`) marks the payment as done, so it is only credited once. Credits are **added** to the balance, not reset.
-
-In the Stripe dashboard, add a webhook endpoint `https://<your-site>/api/stripe-webhook` that sends the two events above.
-
-Conversions take a credit only after they succeed (`/api/convert`), using Appwrite's atomic decrement.
+Each user brings their own Figma personal access token (read-only **File content** scope). The converter keeps it in the user's browser (`localStorage`, or `sessionStorage` if they untick "Remember on this device") and sends it in the body of each `/api/convert` request. The server uses it for that one Figma API call and never stores or logs it.
 
 ## Develop
 
