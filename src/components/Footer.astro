@@ -16,6 +16,6 @@ const links = [
     <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-400">
       {links.map((l) => <li><a href={l.link} class="transition-colors hover:text-white">{l.label}</a></li>)}
     </ul>
-    <p class="font-mono text-xs text-gray-500">© {year} Figstro</p>
+    <p class="font-mono text-xs text-gray-500">© {year} Figstro · <a href={`https://github.com/${githubRepo}/blob/master/LICENSE`} class="hover:text-white">MIT licensed</a></p>
   </div>
 </footer>
