@@ -18,7 +18,7 @@ Paste a Figma link and get one typed `.astro` component per frame, with Tailwind
 
 ## About
 
-Figstro started as a hackathon project, built to skip the boring part of going from design to code: hand-tracing every layer of a Figma file into markup. It's now free to use and open source under the MIT license.
+Figstro started as my project for the Hacktober 2025 hackathon, built to skip the boring part of going from design to code: hand-tracing every layer of a Figma file into markup. It's now free to use and open source under the MIT license.
 
 It won't replace a developer. It gives you a clean, editable starting point you can drop into an Astro project and refine.
 

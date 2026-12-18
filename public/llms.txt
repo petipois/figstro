@@ -1,6 +1,6 @@
 # Figstro
 
-Figstro is a free, open-source (MIT) developer tool that converts Figma frames into clean, editable Astro components with Tailwind classes. It started as a hackathon project and is now open source: https://github.com/petipois/figstro
+Figstro is a free, open-source (MIT) developer tool that converts Figma frames into clean, editable Astro components with Tailwind classes. It started as a Hacktober 2025 hackathon project and is now open source: https://github.com/petipois/figstro
 
 ## Core Features
 
