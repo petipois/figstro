@@ -25,3 +25,7 @@ Each user brings their own Figma personal access token (read-only **File content
 npm install
 npm run dev
 ```
+
+## License
+
+[MIT](LICENSE). Contributions welcome.
