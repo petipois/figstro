@@ -3,12 +3,13 @@ import Layout from "@/layouts/Layout.astro";
 import BracketFrame from "@/components/BracketFrame.astro";
 import Stats from "@/components/Stats.vue";
 import GitHubStar from "@/components/GitHubStar.astro";
-import { howItWorksSteps } from "@/lib/consts";
+import { githubRepo, howItWorksSteps } from "@/lib/consts";
 
 const { userId } = Astro.locals.auth();
 const signedIn = !!userId;
 const startHref = signedIn ? "/converter" : "/register";
 const startLabel = signedIn ? "Open the converter" : "Start converting";
+const repoUrl = `https://github.com/${githubRepo}`;
 
 const componentTypes = ["Navbar", "Hero", "Feature", "Card", "CTA", "Testimonial", "Gallery", "Newsletter", "Blog", "About", "Footer", "Section"];
 
@@ -16,6 +17,14 @@ const faqs = [
   {
     q: "Is it really free?",
     a: "Yes. Sign in, connect your Figma account and convert as many files as you like. No credits, no card, no trial.",
+  },
+  {
+    q: "Is Figstro open source?",
+    a: "Yes, under the MIT license. The full source is on GitHub. You can read how the conversion works, run your own copy, or adapt it for your projects.",
+  },
+  {
+    q: "How can I contribute?",
+    a: "Open an issue for frames Figstro gets wrong, ideas or bugs, or send a pull request. Better detection rules and new component templates are especially welcome.",
   },
   {
     q: "Why do I need a Figma token?",
@@ -43,7 +52,7 @@ const faqs = [
 
     <div class="relative mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 md:py-28 lg:grid-cols-[1.1fr_1fr]">
       <div>
-        <p class="eyebrow mb-5">Figma → Astro, in one paste</p>
+        <p class="eyebrow mb-5">Open source · Figma → Astro</p>
         <h1 class="mb-6 text-5xl font-black leading-[0.95] tracking-tight text-ink md:text-7xl">
           Your Figma frames,<br />
           <span class="text-brand">as Astro components.</span>
@@ -56,7 +65,7 @@ const faqs = [
           <a href="#how-it-works" class="btn btn-lg btn-outline">How it works</a>
         </div>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <p class="font-mono text-xs text-gray-500">Free · no card · unlimited files</p>
+          <p class="font-mono text-xs text-gray-500">Free · MIT licensed · unlimited files</p>
           <Stats client:idle />
         </div>
       </div>
@@ -141,20 +150,25 @@ const faqs = [
   <section id="free" class="scroll-mt-16 border-t border-line bg-white px-5 py-24">
     <div class="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.2fr_1fr]">
       <div>
-        <p class="eyebrow mb-3">Pricing</p>
-        <h2 class="mb-4 text-4xl font-black tracking-tight text-ink md:text-5xl">Free. No credits, no card.</h2>
-        <p class="max-w-xl text-lg text-gray-600">
-          Figstro uses your own Figma access token, so there's nothing to meter. Convert as many files as you like.
+        <p class="eyebrow mb-3">Free & open source</p>
+        <h2 class="mb-4 text-4xl font-black tracking-tight text-ink md:text-5xl">Free to use. Open to everyone.</h2>
+        <p class="mb-6 max-w-xl text-lg text-gray-600">
+          Figstro started as a Hacktober 2025 hackathon project. It's now fully open source under the MIT license, and free to use with your own Figma access token. No credits, no card.
         </p>
+        <ul class="space-y-3 text-gray-600">
+          <li class="flex gap-3"><span class="font-mono text-brand">→</span> Read exactly how your frames become components</li>
+          <li class="flex gap-3"><span class="font-mono text-brand">→</span> Run your own copy or adapt it for your stack</li>
+          <li class="flex gap-3"><span class="font-mono text-brand">→</span> Shape what comes next with issues and pull requests</li>
+        </ul>
       </div>
 
       <BracketFrame accent="orange" class="rounded-lg bg-ink text-white">
         <p class="mb-3 font-mono text-[11px] uppercase tracking-widest text-brand">Help it grow</p>
         <p class="mb-2 text-2xl font-black">Find Figstro useful?</p>
-        <p class="mb-8 text-gray-400">A star on GitHub helps other developers discover it, and tells us what to keep building.</p>
+        <p class="mb-8 text-gray-400">A star on GitHub helps other developers discover it. Found a frame it gets wrong? Open an issue, or better, a pull request.</p>
         <div class="flex flex-col gap-3 sm:flex-row">
           <GitHubStar dark size="lg" />
-          <a href={startHref} class="btn btn-lg btn-primary">{startLabel} →</a>
+          <a href={repoUrl} target="_blank" rel="noopener" class="btn btn-lg btn-outline-dark">View source</a>
         </div>
       </BracketFrame>
     </div>
@@ -185,7 +199,7 @@ const faqs = [
   <section class="bg-ink px-5 py-24 text-white">
     <div class="mx-auto max-w-3xl text-center">
       <h2 class="mb-5 text-4xl font-black tracking-tight md:text-5xl">Stop hand-tracing layers.</h2>
-      <p class="mb-10 text-lg text-gray-400">Paste a link, get components, get back to building.</p>
+      <p class="mb-10 text-lg text-gray-400">Paste a link, get components, get back to building. Free and open source.</p>
       <div class="flex flex-col justify-center gap-3 sm:flex-row">
         <a href={startHref} class="btn btn-lg btn-primary">{startLabel} →</a>
         <GitHubStar dark size="lg" />

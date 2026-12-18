@@ -2,7 +2,7 @@ import { githubRepo } from "./consts";
 
 let cache: { stars: number | null; at: number } | null = null;
 
-/** Star count for the public repo, cached for an hour. Null if GitHub can't be reached or the repo isn't public. */
+/** Star count for the public repo, cached for an hour. Null if GitHub can't be reached; the button hides the count when it is null or 0. */
 export async function getRepoStars(): Promise<number | null> {
   if (cache && Date.now() - cache.at < 60 * 60_000) return cache.stars;
   let stars: number | null = null;

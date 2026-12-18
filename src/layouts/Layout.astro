@@ -12,7 +12,7 @@ interface Props {
 
 const {
   title = "Figstro — Convert Figma designs to Astro components",
-  description = "Paste a Figma link and get clean, editable Astro components with Tailwind classes in seconds.",
+  description = "Free, open-source tool that turns Figma frames into clean, editable Astro components with Tailwind classes.",
   noindex = false,
 } = Astro.props;
 
@@ -26,6 +26,10 @@ const structuredData = {
   description,
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Web",
+  isAccessibleForFree: true,
+  license: "https://opensource.org/licenses/MIT",
+  codeRepository: `https://github.com/petipois/figstro`,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 };
 ---
 

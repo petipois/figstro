@@ -1,11 +1,11 @@
 # Figstro
 
-Figstro is a developer tool designed to convert Figma designs directly into pristine, lightweight, and production-ready Astro components.
+Figstro is a free, open-source (MIT) developer tool that converts Figma frames into clean, editable Astro components with Tailwind classes. It started as a Hacktober 2025 hackathon project and is now open source: https://github.com/petipois/figstro
 
 ## Core Features
 
 - **Direct Conversion:** Converts pasteable Figma file URLs into Astro syntax.
-- **Clean Output:** Generates component code adhering to standard Astro structures with clean CSS and semantic HTML.
+- **Clean Output:** One typed .astro component per frame, with semantic HTML and Tailwind classes, plus an index page that imports them all.
 - **No Setup:** Zero manual tracing, setup dependencies, or custom configurations.
 - **Free:** Unlimited conversions for signed-in users, using their own Figma personal access token.
 
