@@ -5,6 +5,13 @@
 // Values sitting on Tailwind's default scale use scale classes (p-4),
 // everything else uses exact arbitrary values (p-[18px]), which behave the
 // same in Tailwind v3 and v4.
+//
+// With `responsive` on (the default), the output matches Figma at md (768px)
+// and wider, and adapts below it: wide rows of blocks stack, other wide rows
+// wrap, large padding and headings shrink, and fixed widths stop at the
+// screen edge. With `assets`, image fills and vector icons use real files.
+
+import { collectFonts, describeFonts } from "./fonts";
 
 type Axis = "h" | "v";
 type Mode = "HORIZONTAL" | "VERTICAL";
@@ -23,19 +30,32 @@ interface El {
   attrs?: Record<string, string>;
   comment?: string;
   html?: string; // escaped inline content
+  svg?: string; // sanitized inline SVG; classes and attrs go on its root tag
   children?: El[];
 }
 
 interface Ctx {
   parent: any | null;
   parentMode: Mode | null; // auto-layout direction of the parent, null if none
+  parentStacked: boolean; // parent is a row that becomes a column below md
   isRoot: boolean;
   depth: number;
+}
+
+/** Real files for image fills and vector icons, from ./assets. */
+export interface AssetPlan {
+  /** Figma imageRef → public path, e.g. "/images/hero-photo.jpg". */
+  images: Map<string, string>;
+  /** Node id → inline SVG markup, or the public path of an .svg file. */
+  vectors: Map<string, { svg?: string; src?: string }>;
 }
 
 export interface LayoutOptions {
   /** Adds data-fid="<figma node id>" to every element (used by tests). */
   debugIds?: boolean;
+  /** Adapt below the md breakpoint (default true). Figma's sizes apply from md up. */
+  responsive?: boolean;
+  assets?: AssetPlan;
 }
 
 const MAX_NODES = 1500;
@@ -83,8 +103,13 @@ function gradientCss(paint: any): string | null {
   return `linear-gradient(${(angle + 360) % 360}deg,${list})`;
 }
 
-/** Background classes. Returns isImage when the top fill is an image. */
-function fillClasses(node: any, prefix = "bg"): { cls: string[]; isImage: boolean } {
+const IMAGE_FIT: Record<string, [string, string]> = {
+  FIT: ["object-contain", "bg-contain"],
+  TILE: ["object-none", "bg-auto"],
+};
+
+/** Background classes. Returns isImage when the top fill is an image, and its file when there is one. */
+function fillClasses(node: any, prefix = "bg", assets?: AssetPlan): { cls: string[]; isImage: boolean; src?: string; fit?: string } {
   const paint = topPaint(node.fills);
   if (!paint) return { cls: [], isImage: false };
   if (paint.type === "SOLID") {
@@ -96,7 +121,13 @@ function fillClasses(node: any, prefix = "bg"): { cls: string[]; isImage: boolea
     const css = gradientCss(paint);
     return { cls: css ? [`bg-[${css}]`] : [], isImage: false };
   }
-  if (paint.type === "IMAGE") return { cls: ["bg-gray-200", "bg-cover", "bg-center"], isImage: true };
+  if (paint.type === "IMAGE") {
+    const src = paint.imageRef ? assets?.images.get(paint.imageRef) : undefined;
+    const [objectFit, bgSize] = IMAGE_FIT[paint.scaleMode] ?? ["object-cover", "bg-cover"];
+    if (!src) return { cls: ["bg-gray-200", "bg-cover", "bg-center"], isImage: true };
+    const repeat = paint.scaleMode === "TILE" ? "bg-repeat" : "bg-no-repeat";
+    return { cls: [`bg-[url(${src})]`, bgSize, "bg-center", repeat], isImage: true, src, fit: objectFit };
+  }
   return { cls: [], isImage: false };
 }
 
@@ -176,8 +207,14 @@ function sizing(node: any, axis: Axis, parentMode: Mode | null): Sizing {
   return s ?? "FIXED";
 }
 
+interface SizeOpts {
+  responsive: boolean;
+  /** An <img> whose height follows its width below md. */
+  media: boolean;
+}
+
 /** Width/height classes for a child of an auto-layout parent (or the root). */
-function flowSizeClasses(node: any, ctx: Ctx, box: Box): string[] {
+function flowSizeClasses(node: any, ctx: Ctx, box: Box, o: SizeOpts): string[] {
   const out: string[] = [];
   const isText = node.type === "TEXT";
 
@@ -193,19 +230,41 @@ function flowSizeClasses(node: any, ctx: Ctx, box: Box): string[] {
     return out;
   }
 
+  const sh = sizing(node, "h", ctx.parentMode);
+  const sv = sizing(node, "v", ctx.parentMode);
+  // Fixed-size images keep their shape below md: full width up to the design width, height from the ratio.
+  const fluidMedia = o.responsive && o.media && sh === "FIXED" && sv === "FIXED";
+  const stacked = ctx.parentStacked; // parent is horizontal from md, vertical below
+
   for (const axis of ["h", "v"] as Axis[]) {
-    const s = sizing(node, axis, ctx.parentMode);
+    const s = axis === "h" ? sh : sv;
     const primary = !!ctx.parentMode && isPrimary(axis, ctx.parentMode);
     const length = axis === "h" ? box.width : box.height;
     if (s === "FILL") {
-      out.push(...(primary ? ["flex-1", "basis-0", axis === "h" ? "min-w-0" : "min-h-0"] : ["self-stretch"]));
+      if (primary) out.push(...(stacked ? ["w-full", "md:flex-1", "md:basis-0", "md:min-w-0"] : ["flex-1", "basis-0", axis === "h" ? "min-w-0" : "min-h-0"]));
+      else out.push(stacked ? "md:self-stretch" : "self-stretch");
     } else if (s === "FIXED") {
       if (isText && axis === "v") continue; // let text set its own height
-      out.push(sp(axis === "h" ? "w" : "h", length));
-      if (primary) out.push("shrink-0");
+      if (axis === "h") {
+        if (stacked || fluidMedia) out.push("w-full", sp("max-w", length));
+        else {
+          out.push(sp("w", length));
+          if (o.responsive && length >= 320) out.push("max-w-full");
+        }
+      } else if (fluidMedia) {
+        out.push(`aspect-[${round(box.width)}/${round(box.height)}]`);
+      } else if (o.responsive && autoMode(node) && (node.children ?? []).length) {
+        // Content may need more room once the screen narrows.
+        out.push(sp("min-h", length), sp("md:h", length));
+      } else {
+        out.push(sp("h", length));
+      }
+      if (primary) out.push(stacked ? "md:shrink-0" : "shrink-0");
     } else {
-      if (primary) out.push("shrink-0");
-      if (isText && axis === "h") out.push("whitespace-nowrap");
+      // Hug. Text may wrap and shrink below md, so it never pushes past the screen edge.
+      const relax = o.responsive && isText;
+      if (primary) out.push(relax && axis === "h" ? "md:shrink-0" : "shrink-0");
+      if (isText && axis === "h") out.push(relax ? "md:whitespace-nowrap" : "whitespace-nowrap");
     }
   }
   return out;
@@ -256,10 +315,46 @@ function absoluteClasses(node: any, parent: any, box: Box): string[] {
   return out;
 }
 
-function flexClasses(node: any, mode: Mode): { cls: string[]; negativeGap: number } {
-  const out = ["flex", mode === "HORIZONTAL" ? "flex-row" : "flex-col"];
+/** True when a row should become a column below md: a wide row holding two or more sizeable blocks. */
+function shouldStack(node: any, kids: any[], box: Box): boolean {
+  if (autoMode(node) !== "HORIZONTAL" || node.layoutWrap === "WRAP" || (node.itemSpacing ?? 0) < 0 || box.width < 600) return false;
+  const blocks = kids.filter(
+    (k) => k.layoutPositioning !== "ABSOLUTE" && k.type !== "TEXT" && !isIcon(k) && k.absoluteBoundingBox.width >= 160
+  );
+  return blocks.length >= 2;
+}
+
+const BREAKPOINT_WIDE = 600; // frames at least this wide get smaller padding and gaps below md
+
+function paddingClasses(t: number, r: number, b: number, l: number, prefix = ""): string[] {
+  const out: string[] = [];
+  if (t === r && r === b && b === l) out.push(sp("p", t));
+  else {
+    if (t === b) out.push(sp("py", t));
+    else {
+      if (t) out.push(sp("pt", t));
+      if (b) out.push(sp("pb", b));
+    }
+    if (l === r) out.push(sp("px", l));
+    else {
+      if (l) out.push(sp("pl", l));
+      if (r) out.push(sp("pr", r));
+    }
+  }
+  return out.map((c) => prefix + c);
+}
+
+const toScale = (v: number) => Math.round(v / 4) * 4;
+
+function flexClasses(node: any, mode: Mode, box: Box, responsive: boolean, stack: boolean): { cls: string[]; negativeGap: number } {
+  const out = ["flex", stack ? "flex-col" : mode === "HORIZONTAL" ? "flex-row" : "flex-col"];
+  if (stack) out.push("md:flex-row");
+  const wide = responsive && box.width >= BREAKPOINT_WIDE;
   const wrap = node.layoutWrap === "WRAP";
   if (wrap) out.push("flex-wrap");
+  // Wide rows that don't stack wrap below md instead of running off the screen.
+  const wrapSmall = wide && !stack && !wrap && mode === "HORIZONTAL" && (node.itemSpacing ?? 0) >= 0;
+  if (wrapSmall) out.push("flex-wrap", "md:flex-nowrap");
 
   const justify: Record<string, string> = { CENTER: "justify-center", MAX: "justify-end", SPACE_BETWEEN: "justify-between" };
   if (justify[node.primaryAxisAlignItems]) out.push(justify[node.primaryAxisAlignItems]);
@@ -280,27 +375,20 @@ function flexClasses(node: any, mode: Mode): { cls: string[]; negativeGap: numbe
       if (cross > 0) out.push(sp(crossP, cross));
     }
   } else if (!spaceBetween) {
-    if (gap > 0) out.push(sp("gap", gap));
+    if (gap >= 48 && wide) out.push(sp("gap", Math.max(24, toScale(gap / 2))), sp("md:gap", gap));
+    else if (gap > 0) out.push(sp("gap", gap));
     else if (gap < 0) negativeGap = gap;
   }
+  if (wrapSmall && (spaceBetween || gap <= 0)) out.push("gap-y-2"); // only shows once the row wraps
 
   const [t, r, b, l] = [node.paddingTop, node.paddingRight, node.paddingBottom, node.paddingLeft].map((v) => round(v ?? 0));
   if (t || r || b || l) {
-    if (t === r && r === b && b === l) out.push(sp("p", t));
-    else {
-      if (t === b) out.push(sp("py", t));
-      else {
-        if (t) out.push(sp("pt", t));
-        if (b) out.push(sp("pb", b));
-      }
-      if (l === r) out.push(sp("px", l));
-      else {
-        if (l) out.push(sp("pl", l));
-        if (r) out.push(sp("pr", r));
-      }
-    }
+    const small = (v: number, max: number, scale: number) => (v > max ? Math.max(max, toScale(v * scale)) : v);
+    const [mt, mr, mb, ml] = wide ? [small(t, 40, 0.6), Math.min(r, 20), small(b, 40, 0.6), Math.min(l, 20)] : [t, r, b, l];
+    if (mt === t && mr === r && mb === b && ml === l) out.push(...paddingClasses(t, r, b, l));
+    else out.push(...paddingClasses(mt, mr, mb, ml), ...paddingClasses(t, r, b, l, "md:"));
   }
-  return { cls: out.filter((c) => !/^p[xy]?-0$/.test(c)), negativeGap };
+  return { cls: out.filter((c) => !/^(md:)?p[xy]?-0$/.test(c)), negativeGap };
 }
 
 const WEIGHTS: Record<number, string> = {
@@ -315,13 +403,30 @@ const WEIGHTS: Record<number, string> = {
   900: "font-black",
 };
 
-function textClasses(node: any): string[] {
+/** Generic family to fall back on while the font loads, or if it isn't available. */
+function genericFamily(family: string): string {
+  const f = family.toLowerCase();
+  if (/mono|code|courier/.test(f)) return "monospace";
+  if (/serif|garamond|georgia|times|playfair|merriweather|lora|baskerville|bodoni|caslon/.test(f) && !/sans/.test(f)) return "serif";
+  return "sans-serif";
+}
+
+function textClasses(node: any, responsive: boolean): string[] {
   const s = node.style ?? {};
   const out: string[] = [];
-  if (s.fontFamily) out.push(`font-['${String(s.fontFamily).replace(/[^\w -]/g, "").replace(/ /g, "_")}']`);
-  if (s.fontSize) out.push(`text-[${px(s.fontSize)}]`);
+  if (s.fontFamily) {
+    const family = String(s.fontFamily).replace(/[^\w -]/g, "").trim();
+    if (family) out.push(`font-['${family.replace(/ /g, "_")}',${genericFamily(family)}]`);
+  }
+  // Large headings shrink below md; line height then becomes a ratio so it scales with them.
+  const shrink = responsive && s.fontSize >= 40;
+  if (s.fontSize) {
+    if (shrink) out.push(`text-[${px(Math.max(28, Math.round(s.fontSize * 0.6)))}]`, `md:text-[${px(s.fontSize)}]`);
+    else out.push(`text-[${px(s.fontSize)}]`);
+  }
   if (s.fontWeight) out.push(WEIGHTS[Math.round(s.fontWeight / 100) * 100] ?? "font-normal");
   if (s.lineHeightUnit === "INTRINSIC_%" || !s.lineHeightPx) out.push("leading-[normal]");
+  else if (shrink) out.push(`leading-[${Math.round((s.lineHeightPx / s.fontSize) * 1000) / 1000}]`);
   else out.push(`leading-[${px(s.lineHeightPx)}]`);
   if (s.letterSpacing) out.push(`tracking-[${px(s.letterSpacing)}]`);
   const align: Record<string, string> = { CENTER: "text-center", RIGHT: "text-right", JUSTIFIED: "text-justify" };
@@ -352,13 +457,75 @@ const safeComment = (v: string) => String(v).replace(/--/g, "–").replace(/[\r\
 
 const CONTAINERS = new Set(["FRAME", "COMPONENT", "COMPONENT_SET", "INSTANCE", "GROUP", "SECTION"]);
 const SHAPES = new Set(["RECTANGLE", "ELLIPSE", "VECTOR", "BOOLEAN_OPERATION", "STAR", "POLYGON", "LINE", "REGULAR_POLYGON"]);
+const VECTORS = new Set(["VECTOR", "BOOLEAN_OPERATION", "STAR", "POLYGON", "REGULAR_POLYGON"]);
+
+const hasImageFill = (node: any) => Array.isArray(node.fills) && node.fills.some((f: any) => f?.type === "IMAGE" && f.visible !== false);
+const shown = (node: any) => node && node.visible !== false && !!node.absoluteBoundingBox;
+
+/**
+ * True for a layer that is best exported as one SVG: a vector shape, or a
+ * frame or group made only of shapes, with at least one vector in it and no
+ * text, images or auto layout anywhere inside, which is how icons and logos
+ * are usually built. Anything with auto layout is laid out as markup instead.
+ */
+export function isIcon(node: any): boolean {
+  if (!shown(node) || hasImageFill(node)) return false;
+  if (VECTORS.has(node.type)) return true;
+  if (!CONTAINERS.has(node.type)) return false;
+  let vectors = 0;
+  const ok = (n: any): boolean => {
+    if (!shown(n)) return true;
+    if (n !== node && hasImageFill(n)) return false;
+    if (autoMode(n)) return false;
+    if (VECTORS.has(n.type)) vectors++;
+    else if (n.type === "TEXT" || !(SHAPES.has(n.type) || CONTAINERS.has(n.type))) return false;
+    return (n.children ?? []).every(ok);
+  };
+  return (node.children ?? []).length > 0 && ok(node) && vectors > 0;
+}
+
+/** Lowercase file name from a layer name. */
+export function slugFrom(name: string, fallback: string): string {
+  const s = String(name ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/, "");
+  return s && !/^(rectangle|frame|group|vector|image|ellipse|union|subtract|layer)(-\d+)?$/.test(s) ? s : fallback;
+}
+
+/** Image fills and icons the layout output would use, to fetch before generating. */
+export function collectAssets(roots: any[], limits = { images: 60, vectors: 150 }) {
+  const images = new Map<string, string>(); // imageRef → layer name
+  const vectors = new Map<string, string>(); // node id → layer name
+  let count = 0;
+  const walk = (node: any, isRoot: boolean) => {
+    if (!shown(node) || node.isMask || ++count > MAX_NODES) return;
+    if (!isRoot && isIcon(node)) {
+      if (vectors.size < limits.vectors) vectors.set(node.id, node.name);
+      return;
+    }
+    const paint = topPaint(node.fills);
+    if (paint?.type === "IMAGE" && paint.imageRef && !images.has(paint.imageRef) && images.size < limits.images) {
+      images.set(paint.imageRef, node.name);
+    }
+    for (const c of node.children ?? []) walk(c, false);
+  };
+  roots.forEach((r) => walk(r, true));
+  return { images, vectors };
+}
+
+const VOID = new Set(["img"]);
 
 class Builder {
   count = 0;
   truncated = false;
   private opts: LayoutOptions;
+  private responsive: boolean;
   constructor(opts: LayoutOptions) {
     this.opts = opts;
+    this.responsive = opts.responsive !== false;
   }
 
   build(node: any, ctx: Ctx): El | null {
@@ -370,37 +537,52 @@ class Builder {
       return null;
     }
 
-    const placement = isAbsoluteChild(node, ctx) ? absoluteClasses(node, ctx.parent, box) : flowSizeClasses(node, ctx, box);
+    const vector = ctx.isRoot ? undefined : this.opts.assets?.vectors.get(node.id);
+    const fill = fillClasses(node, "bg", this.opts.assets);
+    const kids = (node.children ?? []).filter(shown);
+    // A layer whose image fill has a file, and nothing drawn on top of it, becomes an <img>.
+    const asImg = !vector && !ctx.isRoot && !!fill.src && (node.type === "RECTANGLE" || node.type === "ELLIPSE" || (CONTAINERS.has(node.type) && !kids.length));
+
+    const placement = isAbsoluteChild(node, ctx)
+      ? absoluteClasses(node, ctx.parent, box)
+      : flowSizeClasses(node, ctx, box, { responsive: this.responsive, media: asImg });
     let el: El | null = null;
 
-    if (node.type === "TEXT") {
+    if (vector) {
+      el = vector.svg
+        ? { tag: "svg", svg: vector.svg, cls: placement, attrs: { "aria-hidden": "true" } }
+        : { tag: "img", cls: placement, attrs: { src: vector.src!, alt: "", loading: "lazy" } };
+    } else if (asImg) {
+      const cls = [...placement, fill.fit!, ...decorationClasses(node)];
+      if (node.type === "ELLIPSE") cls.push("rounded-full");
+      el = { tag: "img", cls, attrs: { src: fill.src!, alt: escapeAttr(node.name ?? ""), loading: "lazy", decoding: "async" } };
+    } else if (node.type === "TEXT") {
       const size = node.style?.fontSize ?? 16;
       const tag = size >= 32 ? "h2" : size >= 24 ? "h3" : "p";
       const html = escapeText(String(node.characters ?? "")).replace(/\n/g, "<br />");
-      el = { tag, cls: [...placement, ...textClasses(node)], html };
+      el = { tag, cls: [...placement, ...textClasses(node, this.responsive)], html };
     } else if (CONTAINERS.has(node.type)) {
-      el = this.container(node, ctx, box, placement);
+      el = this.container(node, ctx, box, placement, fill, kids);
     } else if (SHAPES.has(node.type)) {
-      el = this.shape(node, placement, box);
+      el = this.shape(node, placement, box, fill);
     }
 
     if (el && this.opts.debugIds) el.attrs = { ...el.attrs, "data-fid": node.id };
     return el;
   }
 
-  container(node: any, ctx: Ctx, box: Box, placement: string[]): El {
+  container(node: any, ctx: Ctx, box: Box, placement: string[], fill: ReturnType<typeof fillClasses>, kids: any[]): El {
     const mode = autoMode(node);
-    const fill = fillClasses(node);
     const cls = [...placement];
     let negativeGap = 0;
+    const stack = this.responsive && !!mode && shouldStack(node, kids, box);
 
     if (mode) {
-      const flex = flexClasses(node, mode);
+      const flex = flexClasses(node, mode, box, this.responsive, stack);
       cls.push(...flex.cls);
       negativeGap = flex.negativeGap;
     }
 
-    const kids: any[] = (node.children ?? []).filter((c: any) => c.visible !== false && c.absoluteBoundingBox);
     const hasPlacedKids = kids.some((c) => !mode || c.layoutPositioning === "ABSOLUTE");
     if (hasPlacedKids && !cls.includes("absolute") && !cls.includes("relative")) cls.push("relative");
     // Children placed by offsets don't give their parent a size, so make sure it has one.
@@ -414,7 +596,7 @@ class Builder {
     const children: El[] = [];
     let flowIndex = 0;
     for (const child of kids) {
-      const childCtx: Ctx = { parent: node, parentMode: mode, isRoot: false, depth: ctx.depth + 1 };
+      const childCtx: Ctx = { parent: node, parentMode: mode, parentStacked: stack, isRoot: false, depth: ctx.depth + 1 };
       const built = this.build(child, childCtx);
       if (!built) continue;
       const inFlow = mode && child.layoutPositioning !== "ABSOLUTE";
@@ -424,16 +606,17 @@ class Builder {
     }
     if (this.truncated && ctx.isRoot) children.push({ tag: "", cls: [], comment: "Figstro: some layers were left out to keep this file a reasonable size" });
 
+    const placeholder = fill.isImage && !fill.src;
     return {
       tag: ctx.isRoot ? "section" : "div",
       cls,
       attrs: fill.isImage ? { role: "img", "aria-label": escapeAttr(node.name ?? "Image") } : undefined,
-      comment: fill.isImage ? `Image fill "${safeComment(node.name)}": add a background image here` : undefined,
+      comment: placeholder ? `Image fill "${safeComment(node.name)}": add a background image here` : undefined,
       children,
     };
   }
 
-  shape(node: any, placement: string[], box: Box): El {
+  shape(node: any, placement: string[], box: Box, fill: ReturnType<typeof fillClasses>): El {
     const cls = [...placement];
     if (node.type === "LINE") {
       const stroke = topPaint(node.strokes);
@@ -442,7 +625,6 @@ class Builder {
       if (stroke?.type === "SOLID") cls.push(`bg-[${toHex(stroke.color, stroke.opacity ?? 1)}]`);
       return { tag: "div", cls, attrs: { "aria-hidden": "true" } };
     }
-    const fill = fillClasses(node);
     cls.push(...fill.cls, ...decorationClasses(node));
     if (node.type === "ELLIPSE") cls.push("rounded-full");
     const isVector = node.type !== "RECTANGLE" && node.type !== "ELLIPSE";
@@ -466,9 +648,18 @@ function render(el: El, indent: string): string {
 
   const cls = [...new Set(el.cls.filter(Boolean))].join(" ");
   const attrs = [cls ? `class="${cls}"` : "", ...Object.entries(el.attrs ?? {}).map(([k, v]) => `${k}="${v}"`)].filter(Boolean).join(" ");
-  const open = `<${el.tag}${attrs ? " " + attrs : ""}>`;
 
-  if (el.html != null) {
+  if (el.svg) {
+    // Our attributes replace the SVG's own size; its viewBox keeps the drawing in proportion.
+    const svg = el.svg.replace(/^<svg\b([^>]*)>/, (_m, rest: string) => `<svg ${attrs}${rest.replace(/\s(width|height|class)="[^"]*"/g, "")}>`);
+    lines.push(...svg.split("\n").map((l) => indent + l));
+    return lines.join("\n");
+  }
+
+  const open = `<${el.tag}${attrs ? " " + attrs : ""}${VOID.has(el.tag) ? " /" : ""}>`;
+  if (VOID.has(el.tag)) {
+    lines.push(`${indent}${open}`);
+  } else if (el.html != null) {
     lines.push(`${indent}${open}${el.html}</${el.tag}>`);
   } else if (!el.children?.length) {
     lines.push(`${indent}${open}</${el.tag}>`);
@@ -483,17 +674,29 @@ function render(el: El, indent: string): string {
 /** Markup for one top-level frame, mirroring its layer structure. */
 export function frameToMarkup(frame: any, opts: LayoutOptions = {}): string {
   const builder = new Builder(opts);
-  const el = builder.build(frame, { parent: null, parentMode: null, isRoot: true, depth: 0 });
+  const el = builder.build(frame, { parent: null, parentMode: null, parentStacked: false, isRoot: true, depth: 0 });
   return el ? render(el, "") : "<section></section>";
 }
 
 /** A complete .astro component for one top-level frame. */
 export function layoutComponent(frame: any, opts: LayoutOptions = {}): string {
   const name = safeComment(frame.name ?? "Frame");
+  const notes = [
+    `// Generated by Figstro from the Figma frame "${name}".`,
+    "// Mirrors Figma's auto layout: flex direction, gap, padding, alignment and",
+    "// Fill / Hug / Fixed sizing. Off-scale values use exact arbitrary classes.",
+  ];
+  if (opts.responsive !== false) {
+    notes.push(
+      autoMode(frame)
+        ? "// Matches the design from the md breakpoint (768px) up and adapts below it."
+        : "// This frame has no auto layout, so its layers keep fixed positions and\n// won't adapt to small screens. Add auto layout in Figma for a fluid result."
+    );
+  }
+  const fonts = describeFonts(collectFonts([frame]));
+  if (fonts) notes.push(`// Fonts: ${fonts}. The generated index page loads them.`);
   return `---
-// Generated by Figstro from the Figma frame "${name}".
-// Mirrors Figma's auto layout: flex direction, gap, padding, alignment and
-// Fill / Hug / Fixed sizing. Off-scale values use exact arbitrary classes.
+${notes.join("\n")}
 ---
 
 ${frameToMarkup(frame, opts)}

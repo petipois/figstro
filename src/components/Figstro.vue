@@ -144,8 +144,16 @@
         </div>
         <div class="flex gap-2">
           <button class="btn btn-outline" @click="reset">New conversion</button>
-          <button class="btn btn-dark" @click="downloadZip">Download .zip</button>
+          <button class="btn btn-dark" :disabled="zipping" @click="downloadZip">{{ zipping ? "Packing…" : "Download .zip" }}</button>
         </div>
+      </div>
+
+      <div v-if="summary" class="panel space-y-1.5 p-4 text-sm text-gray-600">
+        <p v-if="summary.assets"><span class="font-semibold text-ink">Assets:</span> {{ summary.assets }}. The zip puts files in <code class="font-mono text-xs">public/images/</code>.</p>
+        <p v-if="summary.fonts"><span class="font-semibold text-ink">Fonts:</span> {{ summary.fonts }}</p>
+        <p><span class="font-semibold text-ink">Screens:</span> matches your design from 768px up and adapts below it.</p>
+        <p v-for="n in summary.notes" :key="n" class="text-amber-700">{{ n }}</p>
+        <p v-if="zipWarning" class="text-amber-700">{{ zipWarning }}</p>
       </div>
 
       <div class="panel grid overflow-hidden lg:grid-cols-[240px_1fr]">
@@ -172,10 +180,13 @@
             <p class="truncate font-mono text-xs text-gray-500">{{ activeFile?.path }}</p>
             <div class="flex shrink-0 gap-2">
               <button class="btn btn-sm btn-outline" @click="downloadOne(activeFile)">Download</button>
-              <button class="btn btn-sm btn-primary" @click="copy(activeFile)">{{ copied === activeFile?.path ? "Copied ✓" : "Copy" }}</button>
+              <button v-if="!activeFile?.asset" class="btn btn-sm btn-primary" @click="copy(activeFile)">{{ copied === activeFile?.path ? "Copied ✓" : "Copy" }}</button>
             </div>
           </div>
-          <pre class="max-h-[520px] overflow-auto bg-ink p-5 font-mono text-xs leading-relaxed text-gray-100"><code>{{ activeFile?.content }}</code></pre>
+          <div v-if="activeFile?.asset" class="flex max-h-[520px] min-h-60 items-center justify-center bg-[repeating-conic-gradient(#f1f1ee_0_25%,#fff_0_50%)] bg-[length:20px_20px] p-6">
+            <img :src="activeFile.url" :alt="activeFile.label" class="max-h-[460px] max-w-full object-contain" />
+          </div>
+          <pre v-else class="max-h-[520px] overflow-auto bg-ink p-5 font-mono text-xs leading-relaxed text-gray-100"><code>{{ activeFile?.content }}</code></pre>
         </div>
       </div>
 
@@ -208,7 +219,7 @@ const outputOptions = [
   { value: "templates", label: "Section templates", hint: "Clean components with props (Hero, Navbar…). Your copy, a generic layout." },
 ];
 const FIGMA_RE = /figma\.com\/(?:file|design|proto)\/[a-zA-Z0-9]+/;
-const steps = ["Opening your Figma file", "Reading frames", "Writing Astro components"];
+const steps = ["Opening your Figma file", "Reading frames", "Exporting images and icons", "Writing Astro components"];
 
 const figmaURL = ref("");
 const busy = ref(false);
@@ -217,6 +228,8 @@ const error = ref("");
 const result = ref(null);
 const activePath = ref("");
 const copied = ref("");
+const zipping = ref(false);
+const zipWarning = ref("");
 let stepTimer = null;
 
 // The user's Figma token lives only in this browser.
@@ -278,7 +291,34 @@ const files = computed(() => {
       type: c.type,
       content: c.code,
     })),
+    ...(result.value.assets ?? []).map((a) => ({
+      path: a.path,
+      label: a.path.replace(/^public\//, ""),
+      type: a.kind === "svg" ? "SVG" : "Image",
+      asset: true,
+      url: a.url,
+    })),
   ];
+});
+
+const summary = computed(() => {
+  const r = result.value;
+  if (!r || r.mode === "templates") return null;
+  const images = (r.assets ?? []).filter((a) => a.kind === "image").length;
+  const svgFiles = (r.assets ?? []).filter((a) => a.kind === "svg").length;
+  const parts = [];
+  if (images) parts.push(`${images} image${images === 1 ? "" : "s"}`);
+  if (r.inlinedSvgs) parts.push(`${r.inlinedSvgs} icon${r.inlinedSvgs === 1 ? "" : "s"} inlined as SVG`);
+  if (svgFiles) parts.push(`${svgFiles} SVG file${svgFiles === 1 ? "" : "s"}`);
+  const google = (r.fonts ?? []).filter((f) => f.google).map((f) => f.family);
+  const other = (r.fonts ?? []).filter((f) => !f.google).map((f) => f.family);
+  const fonts = [];
+  if (google.length) fonts.push(`${google.join(", ")} ${google.length === 1 ? "loads" : "load"} from Google Fonts in index.astro.`);
+  if (other.length) {
+    const one = other.length === 1;
+    fonts.push(`${other.join(", ")} ${one ? "isn't" : "aren't"} on Google Fonts, so add ${one ? "it" : "them"} with @font-face.`);
+  }
+  return { assets: parts.join(" · "), fonts: fonts.join(" "), notes: r.notes ?? [] };
 });
 const activeFile = computed(() => files.value.find((f) => f.path === activePath.value) ?? files.value[0]);
 
@@ -352,13 +392,57 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function downloadOne(file) {
-  if (file) save(new Blob([file.content], { type: "text/plain" }), file.label);
+// Figma's file host may refuse cross-origin reads, so fall back to our proxy.
+async function fetchAsset(url) {
+  try {
+    const res = await fetch(url);
+    if (res.ok) return new Uint8Array(await res.arrayBuffer());
+  } catch {}
+  const res = await fetch(`/api/asset?url=${encodeURIComponent(url)}`);
+  if (!res.ok) throw new Error(await res.text().catch(() => "Download failed"));
+  return new Uint8Array(await res.arrayBuffer());
 }
 
-function downloadZip() {
+async function downloadOne(file) {
+  if (!file) return;
+  if (!file.asset) return save(new Blob([file.content], { type: "text/plain" }), file.label);
+  try {
+    save(new Blob([await fetchAsset(file.url)]), file.label.split("/").pop());
+  } catch (err) {
+    error.value = `Couldn't download ${file.label}: ${err.message}`;
+  }
+}
+
+async function downloadZip() {
+  if (zipping.value) return;
+  zipping.value = true;
+  zipWarning.value = "";
   const slug = (result.value?.fileName || "figstro").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "figstro";
-  save(makeZip(files.value.map((f) => ({ path: f.path, content: f.content }))), `${slug}-astro.zip`);
+  const entries = [];
+  const failed = [];
+  try {
+    await Promise.all(
+      files.value.map(async (f) => {
+        if (!f.asset) return entries.push({ path: f.path, content: f.content });
+        try {
+          entries.push({ path: f.path, content: await fetchAsset(f.url) });
+        } catch {
+          failed.push(f.path);
+        }
+      })
+    );
+    if (failed.length) {
+      entries.push({
+        path: "public/images/MISSING.txt",
+        content: `These files couldn't be downloaded (Figma's links expire after a while). Convert the design again, or export them from Figma:\n\n${failed.join("\n")}\n`,
+      });
+      zipWarning.value = `${failed.length} file${failed.length === 1 ? "" : "s"} couldn't be downloaded and ${failed.length === 1 ? "is" : "are"} listed in public/images/MISSING.txt. Converting again gives fresh links.`;
+    }
+    entries.sort((a, b) => a.path.localeCompare(b.path));
+    save(makeZip(entries), `${slug}-astro.zip`);
+  } finally {
+    zipping.value = false;
+  }
 }
 
 onMounted(() => {

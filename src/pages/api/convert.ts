@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { FigmaError, looksLikeFigmaToken, parseFigmaURL, readFigmaFile } from "@/lib/figma";
 import { generateSite, type OutputMode } from "@/lib/generator";
+import { fetchAssets } from "@/lib/assets";
+import { collectFonts, resolveFonts } from "@/lib/fonts";
 import { getOrCreateUserAccount } from "@/lib/appwrite";
 
 // Light abuse guard: at most 30 conversions per user per 10 minutes.
@@ -70,7 +72,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }, 422);
     }
 
-    const { components, indexFile } = generateSite(file.frames, { fileName: file.fileName, figmaURL, mode });
+    // Layout output: real images and icons, and the fonts to load. Both are best effort and time-boxed.
+    const roots = file.frames.map((f: any) => f.node);
+    const [assets, fonts] =
+      mode === "layout"
+        ? await Promise.all([fetchAssets(fileKey, figmaToken, roots), resolveFonts(collectFonts(roots))])
+        : [null, []];
+
+    const { components, indexFile } = generateSite(file.frames, {
+      fileName: file.fileName,
+      figmaURL,
+      mode,
+      assets: assets?.plan,
+      fonts,
+    });
     if (components.length === 0) {
       return json({ success: false, message: "Couldn't generate any components from this file." }, 422);
     }
@@ -84,6 +99,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       skippedFrames: file.totalFrames - components.length,
       components,
       indexFile,
+      assets: assets?.files ?? [],
+      inlinedSvgs: assets?.inlinedSvgs ?? 0,
+      fonts: fonts.map((f) => ({ family: f.family, styles: f.styles, google: !!f.href })),
+      notes: assets?.notes ?? [],
     });
   } catch (err: any) {
     if (err instanceof FigmaError) return json({ success: false, code: err.code, message: err.message }, err.status);
