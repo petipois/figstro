@@ -36,7 +36,11 @@ const faqs = [
   },
   {
     q: "Is the output production-ready?",
-    a: "It's a clean, editable starting point: typed props, semantic HTML and Tailwind classes taken from your frames. Expect to refine layout details by hand.",
+    a: "It's a faithful, editable starting point. With “Match my auto layout”, spacing and alignment come out exactly as in Figma. You'll still want to swap in real images and icons, load your fonts, and make fixed-width sections responsive.",
+  },
+  {
+    q: "How does it handle nested auto layout?",
+    a: "It follows your layer tree all the way down. Each auto-layout frame becomes a flex container with its own direction, gap, padding and alignment, including space-between, wrap, negative spacing and Fill/Hug/Fixed sizing. Odd values like 13px are kept exactly rather than rounded.",
   },
   {
     q: "Why do I need to sign in?",
@@ -128,19 +132,20 @@ const faqs = [
         <p class="eyebrow mb-3">What you get</p>
         <h2 class="mb-6 text-4xl font-black tracking-tight text-ink md:text-5xl">Real files you can drop into a project.</h2>
         <ul class="space-y-5 text-gray-600">
-          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">One component per frame</strong>, with a typed <code class="font-mono text-sm">Props</code> interface and your copy as defaults.</span></li>
-          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Your fills and padding</strong> carried over as inline colours and Tailwind spacing.</span></li>
+          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Your auto layout, as flexbox.</strong> Nested frames, gaps, padding, alignment, wrap and Fill/Hug/Fixed sizing, with exact values.</span></li>
+          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Your styles carried over:</strong> fills, strokes, radii, shadows and text styles, as Tailwind classes.</span></li>
+          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Or section templates</strong>: one component per frame with a typed <code class="font-mono text-sm">Props</code> interface and your copy as defaults.</span></li>
           <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">An index page</strong> that imports every component in order, so you can preview straight away.</span></li>
           <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">A zip download</strong> laid out as <code class="font-mono text-sm">src/pages</code> and <code class="font-mono text-sm">src/components</code>.</span></li>
         </ul>
       </div>
       <div class="panel self-start p-8">
-        <p class="eyebrow mb-5">Frames Figstro recognises</p>
+        <p class="eyebrow mb-5">Section templates</p>
         <div class="flex flex-wrap gap-2">
           {componentTypes.map((t) => <span class="rounded-md border border-line bg-paper px-3 py-1.5 font-mono text-xs text-gray-700">{t}</span>)}
         </div>
         <p class="mt-6 text-sm leading-relaxed text-gray-500">
-          Detection uses frame names and content. Naming frames “Hero”, “Navbar” or “Footer” in Figma gives the best results.
+          With the templates output, Figstro picks one of these per frame from its name and content. Naming frames “Hero”, “Navbar” or “Footer” gives the best results.
         </p>
       </div>
     </div>

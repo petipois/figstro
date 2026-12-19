@@ -24,9 +24,10 @@ It won't replace a developer. It gives you a clean, editable starting point you 
 
 ## Features
 
-- **One component per frame.** Each top-level Figma frame becomes an `.astro` file with a typed `Props` interface, using your copy as default values.
-- **Your styles carried over.** Fills become background colours, padding becomes Tailwind spacing, and text colour is picked for contrast.
-- **Section detection.** Recognises Navbar, Hero, Feature, Card, CTA, Testimonial, Gallery, Newsletter, Blog, About, Footer and generic sections from frame names and content.
+- **Matches your auto layout.** The default output mirrors your layer tree, nested as deep as it goes. Auto layout becomes flexbox: direction, gap, padding, alignment (including space-between), wrap with its own row gap, negative spacing, and Fill / Hug / Fixed sizing. Layers without auto layout, and absolutely positioned ones, are placed by their offsets and constraints.
+- **Exact values, tidy classes.** Values on Tailwind's scale use scale classes (`p-4`, `gap-2.5`); odd ones use exact values (`pt-[18px]`, `gap-[13px]`). The output works with Tailwind v3 and v4.
+- **Styles carried over.** Solid and linear-gradient fills, strokes, corner radii, shadows, blurs, opacity, clipping, and text styles (font, size, weight, line height, letter spacing, alignment, case, truncation).
+- **Or section templates.** Prefer clean, prop-driven components? Switch the output to templates: one `.astro` file per frame with a typed `Props` interface and your copy as defaults. Recognises Navbar, Hero, Feature, Card, CTA, Testimonial, Gallery, Newsletter, Blog, About and Footer.
 - **Ready-to-run page.** An `index.astro` imports every component in order.
 - **Zip download.** Laid out as `src/pages` and `src/components`, so you can unzip it straight into a project.
 - **Private files work.** Figstro reads files with *your* Figma token, so anything your account can open can be converted. Nothing has to be made public.
@@ -41,7 +42,9 @@ It won't replace a developer. It gives you a clean, editable starting point you 
 3. Paste a Figma file link and click **Convert**.
 4. Copy individual files, or download the zip.
 
-**Tip:** name your frames in Figma (`Hero`, `Navbar`, `Footer`, `Pricing card`…). Names are the strongest signal Figstro uses to pick a component type.
+**Tips:**
+- Use auto layout in Figma wherever you can. It translates to flexbox one-to-one; layers placed by hand get fixed positions.
+- Name your top-level frames (`Hero`, `Navbar`, `Pricing card`…). Component files are named after them, and section templates use the names to pick a type.
 
 ## Run it yourself
 
@@ -100,7 +103,8 @@ The site deploys to Netlify as-is (`@astrojs/netlify` adapter). Add the same env
 Figma link ──► /api/convert ──► Figma REST API (with the user's token)
                     │
                     ├─ src/lib/figma.ts      reads top-level frames: text, fills, padding, images
-                    ├─ src/lib/generator.ts  picks a template per frame and writes .astro code
+                    ├─ src/lib/layout.ts     "Match my auto layout": walks the layer tree → flexbox markup
+                    ├─ src/lib/generator.ts  "Section templates", plus the index page
                     ▼
             components + index.astro ──► converter UI (copy, download, zip)
 ```
@@ -114,7 +118,8 @@ src/
 │   ├── Header.astro, Footer.astro, GitHubStar.astro, …
 ├── lib/
 │   ├── figma.ts           # Figma API client and frame parsing
-│   ├── generator.ts       # Astro code templates
+│   ├── layout.ts          # layer tree + auto layout → Tailwind flexbox markup
+│   ├── generator.ts       # section templates and the index page
 │   ├── zip.ts             # tiny dependency-free zip writer
 │   ├── appwrite.ts        # user records
 │   └── consts.ts          # copy, links and repo settings
@@ -129,9 +134,11 @@ src/
 
 ## Limitations
 
-- Only **top-level frames** become components. Nested layout isn't reproduced yet.
-- Images are detected but not exported. Templates that show images (Hero, Card, Gallery, About) take an image prop for you to fill in.
-- Detection is rule-based, so unusual frames may get the wrong template. Naming them helps.
+- **Sizes are Figma's.** Fixed widths and heights come through in pixels, so a 1440px design doesn't become responsive by itself. Fill and Hug sizing stay flexible.
+- **Images and vectors are placeholders.** Image fills become grey blocks and vectors become sized boxes, each with a comment saying what to put there. Export them from Figma.
+- **Fonts aren't loaded.** Classes name the font (`font-['Inter']`); add the font to your project.
+- **Not yet supported:** radial and angular gradients, mixed styles inside one text layer (the layer's main style is used), Figma's grid auto layout (its children are placed by position), rotation, and blend modes.
+- **Section templates** use rule-based detection, so unusual frames may get the wrong template. Naming them helps.
 - `/api/convert` allows 30 conversions per user every 10 minutes (kept in memory, per server instance).
 
 ## Contributing
@@ -140,7 +147,7 @@ Contributions are very welcome, especially:
 
 - **Detection rules** for frames Figstro gets wrong (`detectComponentType` in `src/lib/figma.ts`)
 - **New component templates** in `src/lib/generator.ts`
-- **Nested layout and image export**
+- **Image and SVG export**, responsive output, and the gaps listed under [Limitations](#limitations)
 - **Locking down Appwrite** with a server API key
 
 To contribute:

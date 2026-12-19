@@ -1,4 +1,10 @@
 // Turns frame descriptions from ./figma into Astro component source.
+// Two outputs: "layout" mirrors the Figma layer tree and auto layout (./layout),
+// "templates" fills a clean, prop-driven section template per frame.
+
+import { componentNameFrom, layoutComponent } from "./layout";
+
+export type OutputMode = "layout" | "templates";
 
 const generateTailwindSpacing = (spacing: any) => {
   const classes: string[] = [];
@@ -488,21 +494,27 @@ export interface GeneratedComponent {
 }
 
 /** Build one component per frame plus an index page that imports them all. */
-export function generateSite(frames: any[], meta: { fileName: string; figmaURL: string }) {
+export function generateSite(frames: any[], meta: { fileName: string; figmaURL: string; mode?: OutputMode }) {
+  const mode: OutputMode = meta.mode === "templates" ? "templates" : "layout";
   const counters: Record<string, number> = {};
   const components: GeneratedComponent[] = [];
 
   for (const frame of frames) {
     const type = frame.type || "Section";
-    counters[type] = (counters[type] || 0) + 1;
-    const name = counters[type] > 1 ? `${type}${counters[type]}` : type;
+    // Layout components are named after the Figma frame; templates after the detected section type.
+    const base = mode === "layout" ? componentNameFrom(frame.name, type) : type;
+    counters[base] = (counters[base] || 0) + 1;
+    const name = counters[base] > 1 ? `${base}${counters[base]}` : base;
     try {
       components.push({
         id: frame.id,
         name,
         fileName: `${name}.astro`,
         type,
-        code: generateAstroCode(type, name, frame.texts || [], frame.color, frame.spacing, frame.dimensions),
+        code:
+          mode === "layout" && frame.node
+            ? layoutComponent(frame.node)
+            : generateAstroCode(type, name, frame.texts || [], frame.color, frame.spacing, frame.dimensions),
         texts: frame.texts || [],
         imageCount: frame.imageCount || 0,
       });

@@ -89,6 +89,25 @@
       <p v-else class="mt-2 text-sm text-gray-500">
         Copy the link from the file's Share menu or address bar.
       </p>
+
+      <fieldset class="mt-5 border-t border-line pt-5">
+        <legend class="sr-only">Output style</legend>
+        <p class="mb-2 text-sm font-semibold text-ink">Output</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label
+            v-for="opt in outputOptions"
+            :key="opt.value"
+            class="flex cursor-pointer gap-3 rounded-md border p-3 transition-colors"
+            :class="outputMode === opt.value ? 'border-brand bg-brand/5' : 'border-line hover:border-line-strong'"
+          >
+            <input v-model="outputMode" type="radio" name="output-mode" :value="opt.value" :disabled="busy" class="mt-0.5 border-line-strong text-brand focus:ring-brand" />
+            <span>
+              <span class="block text-sm font-semibold text-ink">{{ opt.label }}</span>
+              <span class="block text-xs leading-relaxed text-gray-500">{{ opt.hint }}</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
     </form>
 
     <!-- Progress -->
@@ -120,7 +139,7 @@
           <h2 class="text-2xl font-black tracking-tight text-ink">{{ result.fileName }}</h2>
           <p class="mt-1 text-sm text-gray-600">
             {{ result.components.length }} component{{ result.components.length === 1 ? "" : "s" }} from
-            {{ result.totalFrames }} frame{{ result.totalFrames === 1 ? "" : "s" }}<span v-if="result.skippedFrames > 0"> · {{ result.skippedFrames }} empty frame{{ result.skippedFrames === 1 ? "" : "s" }} skipped</span>
+            {{ result.totalFrames }} frame{{ result.totalFrames === 1 ? "" : "s" }} · {{ result.mode === "templates" ? "section templates" : "auto layout" }}<span v-if="result.skippedFrames > 0"> · {{ result.skippedFrames }} empty frame{{ result.skippedFrames === 1 ? "" : "s" }} skipped</span>
           </p>
         </div>
         <div class="flex gap-2">
@@ -178,11 +197,16 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { makeZip } from "@/lib/zip";
 
 const STORAGE_KEY = "figstro:last-result";
 const TOKEN_KEY = "figstro:figma-token";
+const MODE_KEY = "figstro:output-mode";
+const outputOptions = [
+  { value: "layout", label: "Match my auto layout", hint: "Mirrors your layers: flex, gaps, padding and Fill/Hug/Fixed sizing, with exact values." },
+  { value: "templates", label: "Section templates", hint: "Clean components with props (Hero, Navbar…). Your copy, a generic layout." },
+];
 const FIGMA_RE = /figma\.com\/(?:file|design|proto)\/[a-zA-Z0-9]+/;
 const steps = ["Opening your Figma file", "Reading frames", "Writing Astro components"];
 
@@ -197,6 +221,12 @@ let stepTimer = null;
 
 // The user's Figma token lives only in this browser.
 const figmaToken = ref("");
+const outputMode = ref("layout");
+watch(outputMode, (m) => {
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {}
+});
 const tokenDraft = ref("");
 const rememberToken = ref(true);
 const editingToken = ref(false);
@@ -266,7 +296,7 @@ async function convert() {
     const res = await fetch("/api/convert", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ figmaURL: figmaURL.value, figmaToken: figmaToken.value }),
+      body: JSON.stringify({ figmaURL: figmaURL.value, figmaToken: figmaToken.value, mode: outputMode.value }),
     });
     const data = await res.json().catch(() => ({}));
 
@@ -333,6 +363,7 @@ function downloadZip() {
 
 onMounted(() => {
   figmaToken.value = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "";
+  if (localStorage.getItem(MODE_KEY) === "templates") outputMode.value = "templates";
   rememberToken.value = !sessionStorage.getItem(TOKEN_KEY);
 
   // Keep the last result across reloads in this tab.
