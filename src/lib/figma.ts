@@ -169,6 +169,7 @@ export async function readFigmaFile(fileKey: string, token: string) {
       id: frame.id,
       name: frame.name,
       type: detectComponentType(frame, texts),
+      node: frame, // full layer tree, used by the layout output; never sent to the browser
       texts: texts.slice(0, 10),
       imageCount: images.length,
       color,

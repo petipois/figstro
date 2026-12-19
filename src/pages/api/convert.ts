@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { FigmaError, looksLikeFigmaToken, parseFigmaURL, readFigmaFile } from "@/lib/figma";
-import { generateSite } from "@/lib/generator";
+import { generateSite, type OutputMode } from "@/lib/generator";
 import { getOrCreateUserAccount } from "@/lib/appwrite";
 
 // Light abuse guard: at most 30 conversions per user per 10 minutes.
@@ -26,7 +26,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 /**
- * POST { figmaURL, figmaToken } → generated components. Free for signed-in users.
+ * POST { figmaURL, figmaToken, mode? } → generated components. Free for signed-in users.
+ * mode "layout" (default) mirrors the Figma layers and auto layout; "templates" uses section templates.
  * The token is the user's own Figma personal access token. It is used for
  * this one request and is never stored or logged.
  */
@@ -36,10 +37,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   let figmaURL = "";
   let figmaToken = "";
+  let mode: OutputMode = "layout";
   try {
     const body = await request.json();
     figmaURL = String(body?.figmaURL ?? "").trim();
     figmaToken = String(body?.figmaToken ?? "").trim();
+    if (body?.mode === "templates") mode = "templates";
   } catch {
     return json({ success: false, message: "Invalid request body." }, 400);
   }
@@ -67,13 +70,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }, 422);
     }
 
-    const { components, indexFile } = generateSite(file.frames, { fileName: file.fileName, figmaURL });
+    const { components, indexFile } = generateSite(file.frames, { fileName: file.fileName, figmaURL, mode });
     if (components.length === 0) {
       return json({ success: false, message: "Couldn't generate any components from this file." }, 422);
     }
 
     return json({
       success: true,
+      mode,
       fileName: file.fileName,
       figmaURL,
       totalFrames: file.totalFrames,
