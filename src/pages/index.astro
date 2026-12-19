@@ -36,7 +36,7 @@ const faqs = [
   },
   {
     q: "Is the output production-ready?",
-    a: "It's a faithful, editable starting point. With “Match my auto layout”, spacing and alignment come out exactly as in Figma. You'll still want to swap in real images and icons, load your fonts, and make fixed-width sections responsive.",
+    a: "It's a faithful, editable starting point. With “Match my auto layout”, spacing and alignment come out exactly as in Figma. Images, icons and Google Fonts come through, and layouts adapt to small screens. You'll still want to check alt text and fine-tune the mobile layout.",
   },
   {
     q: "How does it handle nested auto layout?",
@@ -134,9 +134,11 @@ const faqs = [
         <ul class="space-y-5 text-gray-600">
           <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Your auto layout, as flexbox.</strong> Nested frames, gaps, padding, alignment, wrap and Fill/Hug/Fixed sizing, with exact values.</span></li>
           <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Your styles carried over:</strong> fills, strokes, radii, shadows and text styles, as Tailwind classes.</span></li>
+          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Real images, icons and fonts.</strong> Image fills and SVG icons exported from Figma, fonts loaded from Google Fonts.</span></li>
+          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Ready for phones.</strong> Matches your design from tablet width up; wide rows stack and big type shrinks below it.</span></li>
           <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">Or section templates</strong>: one component per frame with a typed <code class="font-mono text-sm">Props</code> interface and your copy as defaults.</span></li>
           <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">An index page</strong> that imports every component in order, so you can preview straight away.</span></li>
-          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">A zip download</strong> laid out as <code class="font-mono text-sm">src/pages</code> and <code class="font-mono text-sm">src/components</code>.</span></li>
+          <li class="flex gap-4"><span class="font-mono text-brand">→</span><span><strong class="text-ink">A zip download</strong> laid out as <code class="font-mono text-sm">src/pages</code>, <code class="font-mono text-sm">src/components</code> and <code class="font-mono text-sm">public/images</code>.</span></li>
         </ul>
       </div>
       <div class="panel self-start p-8">

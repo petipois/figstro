@@ -1,4 +1,5 @@
-// Minimal "stored" (uncompressed) ZIP writer, enough to bundle a few text files.
+// Minimal "stored" (uncompressed) ZIP writer for the generated project: text
+// files plus the images, which are already compressed.
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -16,7 +17,7 @@ function crc32(data: Uint8Array) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-export function makeZip(files: { path: string; content: string }[]): Blob {
+export function makeZip(files: { path: string; content: string | Uint8Array }[]): Blob {
   const enc = new TextEncoder();
   const chunks: Uint8Array[] = [];
   const central: Uint8Array[] = [];
@@ -24,7 +25,7 @@ export function makeZip(files: { path: string; content: string }[]): Blob {
 
   for (const file of files) {
     const name = enc.encode(file.path);
-    const data = enc.encode(file.content);
+    const data = typeof file.content === "string" ? enc.encode(file.content) : file.content;
     const crc = crc32(data);
 
     const local = new DataView(new ArrayBuffer(30));
